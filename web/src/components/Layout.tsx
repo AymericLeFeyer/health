@@ -1,7 +1,10 @@
 // Cadre de l'app : barre latérale (ordinateur) ou barre du bas (téléphone).
 import { NavLink, Outlet } from 'react-router';
-import { BedDouble, BrainCircuit, Footprints, Gauge, MapPinned, Scale, Settings, Waypoints } from 'lucide-react';
-import { useStatus } from '@/lib/api';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { BedDouble, BrainCircuit, Footprints, Gauge, MapPinned, RefreshCw, Scale, Settings, Waypoints } from 'lucide-react';
+import { api, useStatus } from '@/lib/api';
 import { ago, cx } from '@/lib/format';
 import { ThemeToggle } from '@/components/ui';
 
@@ -16,6 +19,27 @@ export const NAV = [
   { to: '/reglages', label: 'Réglages', icon: Settings },
 ];
 const MOBILE = ['/', '/activite', '/sorties', '/sommeil', '/analyse'];
+
+/** Force une synchro immédiate de la bague et de la présence, puis recharge l'affichage. */
+function RefreshButton({ className }: { className?: string }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    if (busy) return;
+    setBusy(true);
+    const [ring] = await Promise.allSettled([api('/api/sync/ultrahuman', 'POST', {}), api('/api/sync/presence', 'POST', {})]);
+    await qc.invalidateQueries();
+    setBusy(false);
+    if (ring.status === 'fulfilled') toast.success('Données à jour');
+    else toast.error((ring.reason as Error).message);
+  };
+  return (
+    <button type="button" onClick={run} disabled={busy} aria-label="Rafraîchir les données" title="Rafraîchir les données"
+      className={cx('text-muted transition hover:text-hud disabled:opacity-60', className)}>
+      <RefreshCw size={16} className={busy ? 'animate-spin' : ''} />
+    </button>
+  );
+}
 
 export function Layout() {
   const { data: status } = useStatus();
@@ -46,6 +70,7 @@ export function Layout() {
             <span className={cx('h-1.5 w-1.5 rounded-full pulse', last ? 'bg-good' : 'bg-faint')} />
             <span className="label !text-[9.5px]">Bague</span>
             <span className="ml-auto num">{last ? ago(last) : '—'}</span>
+            <RefreshButton className="[&_svg]:h-[13px] [&_svg]:w-[13px]" />
           </div>
           <div className="flex items-center gap-2">
             <span className={cx('h-1.5 w-1.5 rounded-full', home === 'home' ? 'bg-outside' : home ? 'bg-good pulse' : 'bg-faint')} />
@@ -62,7 +87,8 @@ export function Layout() {
       <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 pb-3 pt-[calc(1.25rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
         <img src="/move.svg" alt="" className="h-7 w-7" />
         <span className="font-display text-base font-semibold tracking-tight glow">MOVE</span>
-        <ThemeToggle className="ml-auto" />
+        <RefreshButton className="ml-auto [&_svg]:h-[18px] [&_svg]:w-[18px]" />
+        <ThemeToggle />
         <NavLink to="/poids" className="text-muted" aria-label="Poids"><Scale size={18} /></NavLink>
         <NavLink to="/correlations" className="text-muted" aria-label="Corrélations"><Waypoints size={18} /></NavLink>
         <NavLink to="/reglages" className="text-muted" aria-label="Réglages"><Settings size={18} /></NavLink>
