@@ -96,7 +96,7 @@ export function Layout() {
         <NavLink to="/reglages" className="text-muted" aria-label="Réglages"><Settings size={18} /></NavLink>
       </header>
 
-      <main className="mx-auto max-w-[1400px] px-5 pb-28 pt-6 md:px-8 md:pb-10 md:pt-8">
+      <main className="mx-auto max-w-[1400px] px-3 pb-28 pt-5 md:px-8 md:pb-10 md:pt-8">
         <Outlet />
       </main>
 

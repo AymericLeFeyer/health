@@ -64,19 +64,20 @@ export function Dashboard() {
 
   return (
     <div className="space-y-5 lg:space-y-4">
+      {/* mobile : titre et position sur une ligne, sélecteur de jour centré dessous ; desktop : position à droite */}
       <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <div className="label !text-hud/80">Centre de contrôle{selected && !isToday && <> · <button className="hover:text-hud" onClick={() => today && goTo(today)}>revenir à aujourd’hui</button></>}</div>
-          <div className="flex items-center gap-1">
+        <div className="w-full lg:w-auto">
+          <div className="flex items-center gap-2">
+            <div className="label !text-hud/80">Centre de contrôle{selected && !isToday && <> · <button className="hover:text-hud" onClick={() => today && goTo(today)}>revenir à aujourd’hui</button></>}</div>
+            <Presence state={status?.home_state} className="ml-auto flex lg:hidden" />
+          </div>
+          <div className="flex items-center justify-center gap-1 lg:justify-start">
             <DayButton label="Jour précédent" disabled={!selected || !from || selected <= from} onClick={() => selected && goTo(addDays(selected, -1))}><ChevronLeft size={20} /></DayButton>
             <h1 className="text-2xl font-semibold capitalize md:text-3xl">{selected ? longDate(selected) : '…'}</h1>
             <DayButton label="Jour suivant" disabled={!selected || isToday} onClick={() => selected && goTo(addDays(selected, 1))}><ChevronRight size={20} /></DayButton>
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-2 text-xs text-muted">
-          <span className={cx('h-2 w-2 rounded-full', status?.home_state && status.home_state !== 'home' ? 'bg-good pulse' : 'bg-outside')} />
-          <span className="label">{status?.home_state === 'home' ? 'À la maison' : status?.home_state ? 'Dehors' : 'Position inconnue'}</span>
-        </div>
+        <Presence state={status?.home_state} className="ml-auto hidden lg:flex" />
       </div>
 
       <SetupHint status={status} need={['ring', 'presence']} />
@@ -170,6 +171,15 @@ function FoodTile({ day, days, goal, link }: { day?: Day; days: Day[]; goal: num
       <div className="label mt-4 mb-2 !text-[9.5px]">Score de sommeil la nuit suivante · avec vs sans</div>
       <FoodEffects effects={effects} compact />
     </Panel>
+  );
+}
+
+function Presence({ state, className }: { state?: string | null; className?: string }) {
+  return (
+    <div className={cx('items-center gap-2 text-xs text-muted', className)}>
+      <span className={cx('h-2 w-2 rounded-full', state && state !== 'home' ? 'bg-good pulse' : 'bg-outside')} />
+      <span className="label whitespace-nowrap">{state === 'home' ? 'À la maison' : state ? 'Dehors' : 'Position inconnue'}</span>
+    </div>
   );
 }
 

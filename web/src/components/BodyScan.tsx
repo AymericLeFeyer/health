@@ -28,7 +28,7 @@ type Zone = {
 const PART_TO_KEY: Record<string, Key> = { head: 'sleep', chest: 'heart', belly: 'food', hand: 'ring', ring: 'ring', legs: 'movement', feet: 'steps' };
 
 /** « 1 830 kcal » → ["1 830", " kcal"] : l'unité saute quand la place manque. */
-const unitless = (v: string): [string, string] => { const m = v.match(/^(.*?)(\s?(?:kcal|bpm|kg|ms|°C|%))$/); return m ? [m[1], m[2]] : [v, '']; };
+const unitless = (v: string): [string, string] => { const m = v.match(/^(.*?)(\s?(?:kcal|bpm|kg|ms|°C|%|min))$/); return m ? [m[1], m[2]] : [v, '']; };
 const fromInsight = (i: Insight | null): Tone => i?.tone ?? 'none';
 const num = (v: number | null | undefined, unit = '', d = 0) => (v === null || v === undefined ? '—' : `${fmt(v, d)}${unit}`);
 
@@ -61,7 +61,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
     const sleepSeg = td?.bedtime_end && td?.wake_hour != null ? [{ start: 0, end: td.wake_hour }] : [];
     return [
       { key: 'sleep', label: 'Sommeil', short: 'Nuit', icon: Moon, color: 'var(--sleep)', side: 'left', top: 6, anchor: { at: [0, 1.73, 0.1] }, parts: ['head'],
-        value: num(td?.sleep_score), sub: td?.sleep_total_min ? `${formatDuration(td.sleep_total_min)} · ${formatClock(td.bedtime_hour)}→${formatClock(td.wake_hour)}` : 'nuit à venir',
+        value: num(td?.sleep_score, ' %'), sub: td?.sleep_total_min ? `${formatDuration(td.sleep_total_min)} · ${formatClock(td.bedtime_hour)}→${formatClock(td.wake_hour)}` : 'nuit à venir',
         tone: verdict ? VERDICT_TONE[verdict.state] : 'none', link: '/sommeil',
         body: <>
           <div className="mb-3 grid grid-cols-3 gap-2">
@@ -75,7 +75,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
         value: num(pick('rhr'), ' bpm'), sub: `VFC ${num(pick('hrv_avg'), ' ms')}`, tone: fromInsight(recovery), link: '/sommeil',
         body: <>
           <div className="mb-3 grid grid-cols-3 gap-2">
-            <HudStat label="FC repos" value={num(pick('rhr'))} color="var(--recovery)" />
+            <HudStat label="BPM repos" value={num(pick('rhr'))} color="var(--recovery)" />
             <HudStat label="VFC" value={num(pick('hrv_avg'), ' ms')} />
             <HudStat label="Récup." value={num(pick('recovery_index'))} />
           </div>
@@ -103,7 +103,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           <div className="max-h-56 overflow-y-auto pr-1"><RingInsights day={ringDay} /></div>
         </> },
       { key: 'movement', label: 'Mouvement', short: 'Mouv.', icon: Zap, color: 'var(--activity)', side: 'left', top: 56, anchor: { at: [-0.1, 0.62, 0.1] }, parts: ['legs'],
-        value: num(mv), sub: `${num(td?.active_minutes)} min actives`, tone: mv === null ? 'none' : mv >= 70 ? 'good' : mv >= 45 ? 'ok' : 'warn', link: '/activite',
+        value: num(mv, ' %'), sub: `${num(td?.active_minutes)} min actives`, tone: mv === null ? 'none' : mv >= 70 ? 'good' : mv >= 45 ? 'ok' : 'warn', link: '/activite',
         body: <>
           <div className="grid grid-cols-3 gap-2">
             <HudStat label="Indice" value={num(mv)} color="var(--activity)" />
@@ -124,7 +124,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           {activity && <InsightCard insight={activity} />}
         </> },
       { key: 'outside', label: 'Dehors', icon: Trees, color: 'var(--outside)', side: 'right', top: 64, anchor: { at: [0.11, 0.06, 0.14] }, parts: ['feet'],
-        value: td?.outside_min == null ? '—' : formatDuration(td.outside_min), sub: td?.outings != null ? `${td.outings} sortie${td.outings > 1 ? 's' : ''}` : undefined,
+        value: num(td?.outside_min, ' min'), sub: td?.outings != null ? `${td.outings} sortie${td.outings > 1 ? 's' : ''}` : undefined,
         tone: fromInsight(outings), link: date && !isToday ? `/sorties?jour=${date}` : '/sorties',
         body: <>
           <div className="mb-3"><DayStrip segments={td?.segments ?? []} sleep={sleepSeg} hours /></div>
@@ -237,14 +237,14 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           <button key={z.key} ref={(el) => { tags.current[z.key] = el; }} type="button" aria-expanded={activeKey === z.key}
             onMouseEnter={() => setHover(z.key)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(z.key)} onBlur={() => setHover(null)}
             onClick={() => setPinned((k) => (k === z.key ? null : z.key))}
-            className={cx('hud-tag absolute z-10 transition-opacity duration-300', active && active.key !== z.key && 'opacity-25', 'w-[84px] rounded-md px-1.5 py-1 @lg:w-[150px] @lg:px-2.5 @lg:py-1.5', z.side === 'left' ? 'left-1.5 text-left @lg:left-4' : 'right-1.5 text-right @lg:right-4')}
+            className={cx('hud-tag absolute z-10 transition-opacity duration-300', active && active.key !== z.key && 'opacity-25', 'w-[90px] rounded-md px-1.5 py-1 @lg:w-[150px] @lg:px-2.5 @lg:py-1.5', z.side === 'left' ? 'left-1.5 text-left @lg:left-4' : 'right-1.5 text-right @lg:right-4')}
             style={{ top: `${z.top}%`, ['--c' as string]: z.color }} data-on={on}>
             <div className={cx('flex items-center gap-1.5', z.side === 'right' && 'flex-row-reverse')}>
               <z.icon size={12} style={{ color: z.color }} className="shrink-0" />
               <span className="label truncate !text-[9px] !tracking-[0.08em] @lg:!tracking-[0.14em]" style={{ color: z.color }}><span className="@lg:hidden">{z.short ?? z.label}</span><span className="hidden @lg:inline">{z.label}</span></span>
               <span className={z.side === 'left' ? 'ml-auto' : 'mr-auto'}><StatusDot tone={z.tone} size={6} /></span>
             </div>
-            <div className="num truncate text-[15px] font-semibold leading-tight @lg:text-xl">{unitless(z.value)[0]}<span className="hidden text-[0.7em] text-muted @lg:inline">{unitless(z.value)[1]}</span></div>
+            <div className="num truncate text-[14px] font-semibold leading-tight @lg:text-xl">{unitless(z.value)[0]}{z.value !== '—' && <span className="text-[0.62em] font-medium text-muted @lg:text-[0.7em]">{unitless(z.value)[1]}</span>}</div>
             {z.sub && <div className="hidden truncate text-[10.5px] text-muted @lg:block">{z.sub}</div>}
           </button>
         );
