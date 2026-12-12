@@ -4,6 +4,8 @@ import { TZ } from './config.ts';
 import { settings } from './settings.ts';
 import { ringDays } from './ultrahuman.ts';
 import { coveredFrom, currentState, transitions } from './homeassistant.ts';
+import { foodByDay } from './food.ts';
+import { emptyFoodDay } from '../shared/food.ts';
 import { outingsFrom, presenceByDay } from '../shared/presence.ts';
 import { dateRange, daysBetween, localDate, localHour } from '../shared/time.ts';
 import type { Day } from '../shared/metrics.ts';
@@ -20,6 +22,7 @@ export function getDays(from: string, to: string): Day[] {
   const outings = outingsFrom(transitions(), now, { minOutingMin: s.presence_min_outing, mergeGapMin: s.presence_merge_gap });
   const pres = new Map(presenceByDay(outings, from, to, TZ, coveredFrom(), now).map((p) => [p.date, p]));
   const w = new Map(all<{ date: string; kg: number }>('SELECT date, kg FROM weights WHERE date BETWEEN ? AND ?', from, to).map((x) => [x.date, x.kg]));
+  const food = foodByDay(from, to);
 
   return dateRange(from, to).map((date) => {
     const r = ring.get(date);
@@ -32,6 +35,7 @@ export function getDays(from: string, to: string): Day[] {
     if (r?.bedtime_end) wake = localHour(r.bedtime_end * 1000, TZ);
     return {
       ...(r || {}),
+      ...(food.get(date) ?? emptyFoodDay()),
       date,
       has_ring: !!r,
       outside_min: p?.known ? p.outsideMin : null,
@@ -67,8 +71,9 @@ export function status() {
       reminder_days: s.weight_reminder_days,
       due: s.weight_reminder_days > 0 && (since === null || since >= s.weight_reminder_days),
     },
-    profile: { height_cm: s.height_cm, steps_goal: s.steps_goal, outside_goal_min: s.outside_goal_min, weight_goal_kg: s.weight_goal_kg, birth_year: s.birth_year },
-    sync: { ultrahuman: lastOf('ultrahuman'), home_assistant: lastOf('home_assistant') },
+    profile: { height_cm: s.height_cm, steps_goal: s.steps_goal, outside_goal_min: s.outside_goal_min, weight_goal_kg: s.weight_goal_kg, birth_year: s.birth_year, kcal_goal: s.kcal_goal },
+    mealie: !!(s.mealie_url && s.mealie_token),
+    sync: { ultrahuman: lastOf('ultrahuman'), home_assistant: lastOf('home_assistant'), mealie: lastOf('mealie') },
     logs,
   };
 }

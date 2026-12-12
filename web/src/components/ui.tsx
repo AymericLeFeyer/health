@@ -108,7 +108,7 @@ export function SetupHint({ status, need }: { status?: Status; need: ('ring' | '
 }
 
 export const COLORS = {
-  activity: 'var(--activity)', sleep: 'var(--sleep)', recovery: 'var(--recovery)', outside: 'var(--outside)', body: 'var(--body)', hud: 'var(--hud)',
+  activity: 'var(--activity)', sleep: 'var(--sleep)', recovery: 'var(--recovery)', outside: 'var(--outside)', body: 'var(--body)', food: 'var(--food)', hud: 'var(--hud)',
 };
 
 /** Choix du thème : système, sombre ou clair. */

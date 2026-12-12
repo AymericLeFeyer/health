@@ -22,7 +22,7 @@ async function req(method: string, p: string, body?: unknown) {
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'move-test-'));
   proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.ts'], {
-    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '' },
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '', MEALIE_URL: '', MEALIE_TOKEN: '' },
     stdio: 'ignore',
   });
   for (let i = 0; i < 50; i++) {
@@ -94,4 +94,32 @@ test('push : clé publique, abonnement, désabonnement', async () => {
   assert.equal((await req('POST', '/api/push/unsubscribe', { endpoint: sub.endpoint })).status, 200);
   assert.equal(((await req('GET', '/api/push')).body.devices as unknown[]).length, 0);
   assert.equal((await req('POST', '/api/push/test', {})).status, 400);
+});
+
+test('alimentation : encas et boissons, résumé dans les journées, Mealie non configuré', async () => {
+  const today = (await req('GET', '/api/status')).body.today as string;
+  const a = await req('POST', '/api/intakes', { date: today, time: '15:30', kind: 'holy_energy' });
+  assert.equal(a.status, 200);
+  assert.equal(a.body.kcal, 20);
+  assert.equal(a.body.caffeine, 100);
+  const b = await req('POST', '/api/intakes', { date: today, time: '22:10', kind: 'salty', size: 'large', kcal: 450 });
+  assert.equal(b.body.kcal, 450);
+  assert.equal((await req('PUT', `/api/intakes/${b.body.id}`, { size: 'small' })).body.kcal, 115);
+  assert.equal((await req('POST', '/api/intakes', { date: today, time: '25:00', kind: 'sweet' })).status, 400);
+  assert.equal((await req('POST', '/api/intakes', { date: today, time: '10:00', kind: 'whisky' })).status, 400);
+  const food = await req('GET', `/api/food?from=${today}`);
+  assert.equal((food.body.intakes as unknown[]).length, 2);
+  const day = (await req('GET', `/api/days?from=${today}&to=${today}`)).body[0] as Record<string, number | null>;
+  assert.equal(day.kcal_extra, 135);
+  assert.equal(day.caffeine_late_mg, 100);
+  assert.equal(day.kcal_late, 115);
+  assert.equal(day.kcal_total, null); // aucun repas planifié
+  assert.equal((await req('DELETE', `/api/intakes/${a.body.id}`)).status, 200);
+  const sync = await req('POST', '/api/sync/mealie', {});
+  assert.equal(sync.status, 400);
+  assert.match(String(sync.body.error), /Mealie non configuré/);
+  const st = await req('PUT', '/api/settings', { mealie_url: 'http://mealie.invalid:9000/', mealie_token: 'tok-abcdef9876', kcal_goal: 2200 });
+  assert.equal(st.body.mealie_token, '••••9876');
+  assert.equal(st.body.mealie_url, 'http://mealie.invalid:9000');
+  assert.equal((st.body.configured as Record<string, boolean>).mealie, true);
 });

@@ -136,3 +136,50 @@ test('présence : un relevé hors zone mais tout près de la maison compte comme
   assert.equal(normalizeFixes(fixes, null, 100).length, 5);
   assert.equal(normalizeFixes(fixes, home, 0).length, 5);
 });
+
+// ── Alimentation ──────────────────────────────────────────
+import { estimateIntake, foodDay, intakeDay, kcalFromTags, nextNightSplit, portionFromText, setPortionInText, type Intake, type Meal } from '../shared/food.ts';
+
+test('note Bonap : lecture et écriture de la taille de portion sans toucher au reste', () => {
+  assert.equal(portionFromText('[s:4][c:dessert][p:large][g:Marc]à réchauffer'), 'large');
+  assert.equal(portionFromText('[s:2]rien'), 'normal');
+  assert.equal(portionFromText(null), 'normal');
+  assert.equal(setPortionInText('[s:4][c:dessert][b:fridge:2026-11-02][g:Marc,Julie]note [p:small]', 'small'), '[s:4][c:dessert][p:small][b:fridge:2026-11-02][g:Marc,Julie]note [p:small]');
+  assert.equal(setPortionInText('[s:4][p:large]note', 'normal'), '[s:4]note');
+  assert.equal(setPortionInText('', 'large'), '[p:large]');
+  assert.equal(kcalFromTags([{ slug: 'vegetarien' }, { slug: 'calorie-540' }]), 540);
+  assert.equal(kcalFromTags([{ slug: 'vegetarien' }]), null);
+});
+
+test('alimentation : estimations, journée alimentaire, résumé du jour', () => {
+  assert.deepEqual(estimateIntake('sweet', 'large'), { kcal: 350, caffeine: 0 });
+  assert.deepEqual(estimateIntake('holy_energy', 'normal'), { kcal: 20, caffeine: 100 });
+  assert.deepEqual(intakeDay({ date: '2026-12-10', time: '00:30' }, addDays), { date: '2026-12-09', hour: 24.5 });
+  assert.deepEqual(intakeDay({ date: '2026-12-10', time: '16:15' }, addDays), { date: '2026-12-10', hour: 16.25 });
+
+  const meal = (entry_type: string, kcal: number | null): Meal => ({ id: 1, date: '2026-12-10', entry_type, title: 'x', recipe_slug: null, base_kcal: kcal, portion: 'normal', course: 'plat', kcal });
+  const take = (time: string, kind: string, kcal: number, caffeine: number): Intake & { hour: number } => ({ id: 1, date: '2026-12-10', time, kind, size: 'normal', kcal, caffeine, note: '', hour: Number(time.slice(0, 2)) + Number(time.slice(3)) / 60 });
+  const d = foodDay([meal('lunch', 600), meal('dinner', 700), meal('dinner', null)], [take('10:00', 'holy_energy', 20, 100), take('16:00', 'cola', 140, 32), take('22:30', 'sweet', 200, 0)]);
+  assert.equal(d.kcal_meals, 1300);
+  assert.equal(d.kcal_extra, 360);
+  assert.equal(d.kcal_total, 1660);
+  assert.equal(d.kcal_late, 200);
+  assert.equal(d.dinner_kcal, 700);
+  assert.equal(d.caffeine_mg, 132);
+  assert.equal(d.caffeine_late_mg, 32);
+  assert.equal(d.sodas, 1);
+  assert.equal(d.last_caffeine_hour, 16);
+  assert.equal(d.meals_missing_kcal, 1);
+  // rien de planifié : le total reste inconnu ; rien du tout : tout est inconnu
+  assert.equal(foodDay([], [take('16:00', 'sweet', 200, 0)]).kcal_total, null);
+  assert.equal(foodDay([], []).kcal_extra, null);
+});
+
+test('alimentation : comparaison avec la nuit suivante', () => {
+  const days = [
+    { date: 'a', late: true, sleep: null }, { date: 'b', late: false, sleep: 60 }, { date: 'c', late: null, sleep: 80 },
+    { date: 'd', late: true, sleep: 90 }, { date: 'e', late: false, sleep: 70 },
+  ];
+  const r = nextNightSplit(days, (d) => d.late, (d) => d.sleep);
+  assert.deepEqual(r, { with: [60, 70], without: [80] });
+});

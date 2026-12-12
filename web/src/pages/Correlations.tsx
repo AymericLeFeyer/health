@@ -8,7 +8,7 @@ import { pairs, pearson, strength } from '@shared/stats';
 import { series } from '@/lib/derive';
 import { cx } from '@/lib/format';
 
-const KEYS = ['steps', 'outside_min', 'active_minutes', 'movement_index', 'inactive_minutes', 'sleep_score', 'sleep_total_min', 'sleep_deep_min', 'bedtime_hour', 'recovery_index', 'hrv_avg', 'rhr', 'weight'];
+const KEYS = ['steps', 'outside_min', 'active_minutes', 'movement_index', 'inactive_minutes', 'sleep_score', 'sleep_total_min', 'sleep_deep_min', 'bedtime_hour', 'recovery_index', 'hrv_avg', 'rhr', 'weight', 'kcal_total', 'kcal_extra', 'kcal_late', 'caffeine_late_mg'];
 
 /** Couleur divergente bleu ↔ rouge, gris au centre. */
 function cellColor(r: number | null): string {

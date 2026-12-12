@@ -3,22 +3,23 @@ import { NavLink, Outlet } from 'react-router';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { BedDouble, BrainCircuit, Footprints, Gauge, MapPinned, RefreshCw, Scale, Settings, Waypoints } from 'lucide-react';
+import { BedDouble, BrainCircuit, Footprints, Utensils, Gauge, MapPinned, RefreshCw, Scale, Settings, Waypoints } from 'lucide-react';
 import { api, useStatus } from '@/lib/api';
 import { ago, cx } from '@/lib/format';
 import { ThemeToggle } from '@/components/ui';
 
-export const NAV = [
+export const NAV: { to: string; label: string; short?: string; icon: typeof Gauge; end?: boolean }[] = [
   { to: '/', label: 'Contrôle', icon: Gauge, end: true },
   { to: '/activite', label: 'Activité', icon: Footprints },
   { to: '/sorties', label: 'Sorties', icon: MapPinned },
   { to: '/sommeil', label: 'Sommeil', icon: BedDouble },
+  { to: '/alimentation', label: 'Alimentation', short: 'Repas', icon: Utensils },
   { to: '/poids', label: 'Poids', icon: Scale },
   { to: '/correlations', label: 'Corrélations', icon: Waypoints },
   { to: '/analyse', label: 'Analyse IA', icon: BrainCircuit },
   { to: '/reglages', label: 'Réglages', icon: Settings },
 ];
-const MOBILE = ['/', '/activite', '/sorties', '/sommeil', '/analyse'];
+const MOBILE = ['/', '/activite', '/sorties', '/alimentation', '/sommeil', '/analyse'];
 
 /** Force une synchro immédiate de la bague et de la présence, puis recharge l'affichage. */
 function RefreshButton({ className }: { className?: string }) {
@@ -27,7 +28,7 @@ function RefreshButton({ className }: { className?: string }) {
   const run = async () => {
     if (busy) return;
     setBusy(true);
-    const [ring] = await Promise.allSettled([api('/api/sync/ultrahuman', 'POST', {}), api('/api/sync/presence', 'POST', {})]);
+    const [ring] = await Promise.allSettled([api('/api/sync/ultrahuman', 'POST', {}), api('/api/sync/presence', 'POST', {}), api('/api/sync/mealie', 'POST', {})]);
     await qc.invalidateQueries();
     setBusy(false);
     if (ring.status === 'fulfilled') toast.success('Données à jour');
@@ -99,11 +100,11 @@ export function Layout() {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-overlay/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
-        {NAV.filter((n) => MOBILE.includes(n.to)).map(({ to, label, icon: Icon, end }) => (
+        {NAV.filter((n) => MOBILE.includes(n.to)).map(({ to, label, short, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}
             className={({ isActive }) => cx('flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]', isActive ? 'text-hud' : 'text-muted')}>
             <Icon size={19} strokeWidth={1.8} />
-            {label}
+            {short ?? label}
           </NavLink>
         ))}
       </nav>

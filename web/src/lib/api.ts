@@ -1,6 +1,7 @@
 // Appels à l'API : JSON et erreurs lisibles.
 import { useQuery } from '@tanstack/react-query';
 import type { Day } from '@shared/metrics';
+import type { Intake, Meal } from '@shared/food';
 
 export class ApiError extends Error {
   status: number;
@@ -27,18 +28,19 @@ export interface Status {
   tz: string;
   home_state: string | null;
   weight: { last: Weight | null; days_since: number | null; reminder_days: number; due: boolean };
-  profile: { height_cm: number | null; steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null; birth_year: number | null };
-  sync: { ultrahuman: SyncLog | null; home_assistant: SyncLog | null };
+  profile: { height_cm: number | null; steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null; birth_year: number | null; kcal_goal: number | null };
+  mealie: boolean;
+  sync: { ultrahuman: SyncLog | null; home_assistant: SyncLog | null; mealie: SyncLog | null };
   logs: SyncLog[];
 }
 export interface Settings {
   uh_token: string; ha_url: string; ha_token: string; ha_person: string; ha_notify_service: string;
-  anthropic_key: string; ai_model: string; ai_effort: string; ai_system_prompt: string; default_system_prompt: string;
+  anthropic_key: string; mealie_url: string; mealie_token: string; kcal_goal: number | null; ai_model: string; ai_effort: string; ai_system_prompt: string; default_system_prompt: string;
   height_cm: number | null; birth_year: number | null; sex: string;
   steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null;
   weight_reminder_days: number; reminder_hour: number; outside_nudge_hour: number | null; presence_min_outing: number; presence_merge_gap: number; presence_home_margin: number;
   locked: string[];
-  configured: { ultrahuman: boolean; home_assistant: boolean; claude: boolean };
+  configured: { ultrahuman: boolean; home_assistant: boolean; claude: boolean; mealie: boolean };
 }
 
 export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api<Status>('/api/status'), refetchInterval: 60_000 });
@@ -46,3 +48,5 @@ export const useDays = (from: string | undefined, to: string | undefined) =>
   useQuery({ queryKey: ['days', from, to], queryFn: () => api<Day[]>(`/api/days?from=${from}&to=${to}`), enabled: !!from && !!to, refetchInterval: 5 * 60_000 });
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') });
 export const useWeights = () => useQuery({ queryKey: ['weights'], queryFn: () => api<Weight[]>('/api/weights') });
+export const useFood = (from: string | undefined, to: string | undefined) =>
+  useQuery({ queryKey: ['food', from, to], queryFn: () => api<{ meals: Meal[]; intakes: Intake[] }>(`/api/food?from=${from}&to=${to}`), enabled: !!from && !!to });

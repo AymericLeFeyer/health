@@ -11,6 +11,8 @@ import { analyses, deleteAnalysis, PRESETS, buildContext } from './ai.ts';
 import { outsideNudge, weightReminder } from './scheduler.ts';
 import { devices, pushAll, subscribe, unsubscribe, vapid } from './push.ts';
 import { addDays, localDate } from '../shared/time.ts';
+import { intake, intakes, meals, setMealPortion, syncMeals, testMealie } from './food.ts';
+import { estimateIntake, INTAKE_KIND, PORTIONS } from '../shared/food.ts';
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ)');
 
@@ -41,6 +43,65 @@ route('POST', '/api/weights', ({ body }) => {
 });
 route('DELETE', '/api/weights/:id', ({ params }) => {
   if (!run('DELETE FROM weights WHERE id=?', Number(params.id)).changes) throw notFound();
+  return { ok: true };
+});
+
+// ── Alimentation ────────────────────────────────────────
+const TIME = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure invalide (HH:MM)');
+const SIZE = z.enum(PORTIONS as [string, ...string[]], { message: 'Taille invalide' });
+const IntakeBody = z.object({
+  date: DATE,
+  time: TIME,
+  kind: z.string().refine((k) => k in INTAKE_KIND, 'Type inconnu'),
+  size: SIZE.default('normal'),
+  kcal: z.number().min(0).max(5000).optional(),
+  caffeine: z.number().min(0).max(2000).optional(),
+  note: z.string().trim().max(200).default(''),
+});
+
+/** Repas planifiés + encas et boissons d'une période (une journée par défaut). */
+route('GET', '/api/food', ({ query }) => {
+  const today = localDate(Date.now(), TZ);
+  const from = query.get('from') ? parse(DATE, query.get('from')) : today;
+  const to = query.get('to') ? parse(DATE, query.get('to')) : from;
+  if (from > to || to > addDays(from, 400)) throw bad('Période invalide');
+  // une prise du lendemain avant 5 h compte pour la veille : on la sert aussi
+  return { meals: meals(from, to), intakes: intakes(from, addDays(to, 1)) };
+});
+route('POST', '/api/sync/mealie', async ({ body }) => syncMeals({ full: body.full === true }));
+route('POST', '/api/test/mealie', async ({ body }) => {
+  const s = settings();
+  const url = typeof body.url === 'string' && body.url ? body.url.trim().replace(/\/+$/, '') : s.mealie_url;
+  const token = typeof body.token === 'string' && body.token && !isMasked(body.token) ? body.token.trim() : s.mealie_token;
+  if (!/^https?:\/\//.test(url)) throw bad('Adresse Mealie invalide');
+  return testMealie({ mealie_url: url, mealie_token: token });
+});
+route('PUT', '/api/meals/:id/portion', async ({ params, body }) => {
+  const id = Number(params.id);
+  if (!Number.isInteger(id) || id <= 0) throw notFound();
+  return setMealPortion(id, parse(SIZE, body.portion, 'portion') as 'small' | 'normal' | 'large');
+});
+route('POST', '/api/intakes', ({ body }) => {
+  const b = parse(IntakeBody, body);
+  if (b.date > addDays(localDate(Date.now(), TZ), 1)) throw bad('La date est dans le futur');
+  const est = estimateIntake(b.kind, b.size as 'small' | 'normal' | 'large');
+  const r = run('INSERT INTO intakes(date,time,kind,size,kcal,caffeine,note,created_at) VALUES(?,?,?,?,?,?,?,?)',
+    b.date, b.time, b.kind, b.size, Math.round(b.kcal ?? est.kcal), Math.round(b.caffeine ?? est.caffeine), b.note, Date.now());
+  return intake(Number(r.lastInsertRowid));
+});
+route('PUT', '/api/intakes/:id', ({ params, body }) => {
+  const cur = intake(Number(params.id));
+  if (!cur) throw notFound();
+  const b = parse(IntakeBody.partial(), body);
+  const next = { ...cur, ...Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined)) };
+  // taille ou type changés sans valeur imposée : on ré-estime
+  if ((b.size || b.kind) && b.kcal === undefined && b.caffeine === undefined) Object.assign(next, estimateIntake(next.kind, next.size));
+  run('UPDATE intakes SET date=?, time=?, kind=?, size=?, kcal=?, caffeine=?, note=? WHERE id=?',
+    next.date, next.time, next.kind, next.size, Math.round(next.kcal), Math.round(next.caffeine), next.note, cur.id);
+  return intake(cur.id);
+});
+route('DELETE', '/api/intakes/:id', ({ params }) => {
+  if (!run('DELETE FROM intakes WHERE id=?', Number(params.id)).changes) throw notFound();
   return { ok: true };
 });
 

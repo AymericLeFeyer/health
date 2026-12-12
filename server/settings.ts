@@ -25,6 +25,9 @@ export const SettingsSchema = z.object({
   ha_person: z.string().trim().max(200).refine((v) => v === '' || /^person\.[a-z0-9_]+$/.test(v), 'Entité attendue : person.xxx'),
   ha_notify_service: z.string().trim().max(200).refine((v) => v === '' || /^notify\.[a-z0-9_]+$/.test(v), 'Service attendu : notify.xxx'),
   anthropic_key: z.string().trim().max(4000),
+  mealie_url: z.string().trim().max(500).refine((v) => v === '' || /^https?:\/\/[^\s]+$/.test(v), 'Adresse Mealie invalide (http://… ou https://…)'),
+  mealie_token: z.string().trim().max(4000),
+  kcal_goal: num(800, 6000).nullable(),
   ai_model: z.string().trim().min(1).max(100),
   ai_effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']),
   ai_system_prompt: z.string().max(20000),
@@ -45,19 +48,20 @@ export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULTS: Settings = {
   uh_token: '', ha_url: '', ha_token: '', ha_person: '', ha_notify_service: '',
-  anthropic_key: '', ai_model: 'claude-opus-5-5', ai_effort: 'high', ai_system_prompt: DEFAULT_SYSTEM_PROMPT,
+  anthropic_key: '', mealie_url: '', mealie_token: '', kcal_goal: null, ai_model: 'claude-opus-5-5', ai_effort: 'high', ai_system_prompt: DEFAULT_SYSTEM_PROMPT,
   height_cm: null, birth_year: null, sex: '',
   steps_goal: 7000, outside_goal_min: 60, weight_goal_kg: null,
   weight_reminder_days: 7, reminder_hour: 9, outside_nudge_hour: 18,
   presence_min_outing: 5, presence_merge_gap: 5, presence_home_margin: 100,
 };
 
-export const SECRETS = ['uh_token', 'ha_token', 'anthropic_key'] as const;
+export const SECRETS = ['uh_token', 'ha_token', 'anthropic_key', 'mealie_token'] as const;
 type Secret = (typeof SECRETS)[number];
 
 /** Variables d'environnement qui, si elles sont définies, l'emportent sur la base. */
 const ENV: Partial<Record<keyof Settings, string>> = {
   uh_token: 'UH_TOKEN', ha_url: 'HA_URL', ha_token: 'HA_TOKEN', ha_person: 'HA_PERSON', anthropic_key: 'ANTHROPIC_API_KEY',
+  mealie_url: 'MEALIE_URL', mealie_token: 'MEALIE_TOKEN',
 };
 
 export function envLocked(key: keyof Settings): boolean {
@@ -71,6 +75,7 @@ export function settings(): Settings {
   for (const [k, e] of Object.entries(ENV)) if (e && process.env[e]) (out as Record<string, unknown>)[k] = process.env[e]!.trim();
   if (!out.ai_system_prompt.trim()) out.ai_system_prompt = DEFAULT_SYSTEM_PROMPT;
   out.ha_url = out.ha_url.replace(/\/+$/, '');
+  out.mealie_url = out.mealie_url.replace(/\/+$/, '');
   return out;
 }
 
@@ -90,7 +95,7 @@ export function publicSettings() {
     ...out,
     default_system_prompt: DEFAULT_SYSTEM_PROMPT,
     locked: Object.keys(ENV).filter((k) => envLocked(k as keyof Settings)),
-    configured: { ultrahuman: !!s.uh_token, home_assistant: !!(s.ha_url && s.ha_token && s.ha_person), claude: !!s.anthropic_key },
+    configured: { ultrahuman: !!s.uh_token, home_assistant: !!(s.ha_url && s.ha_token && s.ha_person), claude: !!s.anthropic_key, mealie: !!(s.mealie_url && s.mealie_token) },
   };
 }
 

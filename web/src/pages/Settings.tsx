@@ -30,7 +30,7 @@ export function SettingsPage() {
     onError: (e) => toast.error((e as Error).message),
   });
   const action = (path: string, body: unknown = {}, done?: (r: unknown) => string) => api(path, 'POST', body)
-    .then((r) => { toast.success(done ? done(r) : 'OK'); ['status', 'days', 'logs'].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); return r; })
+    .then((r) => { toast.success(done ? done(r) : 'OK'); ['status', 'days', 'logs', 'food'].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); return r; })
     .catch((e) => { toast.error((e as Error).message); qc.invalidateQueries({ queryKey: ['logs'] }); });
 
   const [ha, setHa] = useState<{ persons: { id: string; name: string; state: string }[]; notify: string[] } | null>(null);
@@ -124,6 +124,26 @@ export function SettingsPage() {
             <button className="btn btn-primary" onClick={() => save.mutate(['anthropic_key', 'ai_model', 'ai_effort', 'ai_system_prompt'])}>Enregistrer</button>
             <button className="btn" onClick={() => set('ai_system_prompt', s.default_system_prompt)}>Prompt par défaut</button>
           </Row>
+        </Panel>
+
+        <Panel title="Alimentation (Bonap / Mealie)" accent={COLORS.food} right={<Ok on={s.configured.mealie} />}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Adresse Mealie" hint="La même que celle réglée dans Bonap." locked={locked('mealie_url')}>
+              <input value={f.mealie_url ?? ''} onChange={(e) => set('mealie_url', e.target.value)} placeholder="http://192.168.1.10:9000" className="w-full num" />
+            </Field>
+            <Field label="Jeton API" hint="Mealie → Profil → Jetons API." locked={locked('mealie_token')}>
+              <input type="password" autoComplete="off" value={f.mealie_token ?? ''} onChange={(e) => set('mealie_token', e.target.value)} onFocus={(e) => e.target.value.startsWith('••••') && set('mealie_token', '')} className="w-full num" />
+            </Field>
+            <Field label="Objectif kcal / jour" hint="Facultatif : sert de repère sur la page Alimentation.">
+              <input inputMode="numeric" value={f.kcal_goal ?? ''} onChange={(e) => set('kcal_goal', num(e.target.value))} placeholder="2200" className="w-full num" />
+            </Field>
+          </div>
+          <Row>
+            <button className="btn btn-primary" onClick={() => save.mutate(['mealie_url', 'mealie_token', 'kcal_goal'])}>Enregistrer</button>
+            <button className="btn" onClick={() => action('/api/test/mealie', { url: f.mealie_url, token: f.mealie_token }, (r) => `Connexion réussie ✓ (${(r as { meals: number }).meals} repas cette semaine)`)}>Tester</button>
+            <button className="btn" onClick={() => action('/api/sync/mealie', {}, (r) => `${(r as { meals: number }).meals} repas synchronisés`)}><RefreshCw size={14} />Synchroniser</button>
+          </Row>
+          <p className="mt-2 text-xs text-muted">Move lit les repas planifiés et les kcal par portion calculées par Bonap (tag calorie-N), toutes les 30 minutes ou à la demande. Il ne modifie que la taille de portion d’un repas, comme Bonap.</p>
         </Panel>
 
         <Panel title="Profil & objectifs" accent={COLORS.body}>

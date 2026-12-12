@@ -17,6 +17,8 @@ services:
       HA_TOKEN: ${HA_TOKEN:-}
       HA_PERSON: ${HA_PERSON:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MEALIE_URL: ${MEALIE_URL:-}
+      MEALIE_TOKEN: ${MEALIE_TOKEN:-}
     volumes:
       - move-data:/app/data
     ports:

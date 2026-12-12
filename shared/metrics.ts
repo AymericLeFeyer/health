@@ -1,4 +1,5 @@
 // Catalogue des mesures suivies : type des données d'un jour et description de chaque indicateur.
+import type { FoodDay } from './food.ts';
 
 /** Mesures extraites de la bague pour une journée locale. Le sommeil d'un jour J est la nuit de J-1 à J. */
 export interface RingDay {
@@ -55,7 +56,7 @@ export const emptyRingDay = (): RingDay => ({
 });
 
 /** Une journée complète telle que servie à l'interface. */
-export interface Day extends Partial<RingDay> {
+export interface Day extends Partial<RingDay>, Partial<FoodDay> {
   date: string;
   has_ring: boolean;
   outside_min: number | null;
@@ -66,7 +67,7 @@ export interface Day extends Partial<RingDay> {
   wake_hour: number | null;
 }
 
-export type Category = 'activité' | 'sommeil' | 'récupération' | 'sorties' | 'corps';
+export type Category = 'activité' | 'sommeil' | 'récupération' | 'sorties' | 'corps' | 'alimentation';
 
 export interface MetricDef {
   key: string;
@@ -109,6 +110,13 @@ export const METRICS: MetricDef[] = [
   { key: 'bedtime_hour', label: 'Heure du coucher', unit: '', category: 'sommeil', better: 0, clock: true },
   { key: 'wake_hour', label: 'Heure du lever', unit: '', category: 'sommeil', better: 0, clock: true },
   { key: 'weight', label: 'Poids', unit: 'kg', category: 'corps', better: 0, digits: 1 },
+  { key: 'kcal_total', label: 'Calories', short: 'Kcal', unit: 'kcal', category: 'alimentation', better: 0, help: 'Estimation : repas planifiés dans Bonap (taille de portion comprise) + encas et boissons.' },
+  { key: 'kcal_extra', label: 'Kcal hors repas', short: 'Encas', unit: 'kcal', category: 'alimentation', better: -1 },
+  { key: 'kcal_late', label: 'Grignotage après 21 h', short: 'Grignotage tard', unit: 'kcal', category: 'alimentation', better: -1 },
+  { key: 'dinner_kcal', label: 'Kcal du dîner', short: 'Dîner', unit: 'kcal', category: 'alimentation', better: 0 },
+  { key: 'caffeine_mg', label: 'Caféine', unit: 'mg', category: 'alimentation', better: 0 },
+  { key: 'caffeine_late_mg', label: 'Caféine après 14 h', short: 'Caféine tard', unit: 'mg', category: 'alimentation', better: -1 },
+  { key: 'sodas', label: 'Sodas', unit: '', category: 'alimentation', better: -1 },
 ];
 
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<string, MetricDef>;

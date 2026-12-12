@@ -6,7 +6,7 @@
 /*
   « Salle de contrôle » : fond nuit, filets cyan, chiffres monospace.
   Couleurs de données (une par famille, jamais réutilisées pour autre chose) :
-  activité = orange, sommeil = violet, récupération = vert d'eau, sorties = bleu, corps = magenta.
+  activité = orange, sommeil = violet, récupération = vert d'eau, sorties = bleu, corps = magenta, alimentation = ambre.
 */
 :root {
   color-scheme: dark;
@@ -25,6 +25,7 @@
   --recovery: #1fc79c;
   --outside: #3d9bf0;
   --body: #e2558f;
+  --food: #e9b949;
   --good: #22c55e;
   --warn: #fbb315;
   --bad: #ef5555;
@@ -55,6 +56,7 @@
   --recovery: #00b894;
   --outside: #257de0;
   --body: #ee7fac;
+  --food: #b7791f;
   --good: #16a34a;
   --warn: #b45309;
   --bad: #dc2626;
@@ -83,6 +85,7 @@
   --color-recovery: var(--recovery);
   --color-outside: var(--outside);
   --color-body: var(--body);
+  --color-food: var(--food);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);

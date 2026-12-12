@@ -42,6 +42,31 @@ CREATE TABLE IF NOT EXISTS push_subs (
   label TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 );
+-- repas planifiés dans Mealie (écrits par Bonap), copiés à chaque synchro
+CREATE TABLE IF NOT EXISTS meals (
+  id INTEGER PRIMARY KEY,
+  date TEXT NOT NULL,
+  entry_type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  recipe_slug TEXT,
+  base_kcal REAL,
+  text TEXT NOT NULL DEFAULT '',
+  synced_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS meals_date ON meals(date);
+-- encas et boissons saisis dans Move
+CREATE TABLE IF NOT EXISTS intakes (
+  id INTEGER PRIMARY KEY,
+  date TEXT NOT NULL,
+  time TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  size TEXT NOT NULL,
+  kcal REAL NOT NULL,
+  caffeine REAL NOT NULL DEFAULT 0,
+  note TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS intakes_date ON intakes(date);
 CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY,
   at INTEGER NOT NULL,

@@ -6,6 +6,8 @@ import { useStatus, useDays } from '@/lib/api';
 import { Panel, Notice, SetupHint, COLORS } from '@/components/ui';
 import { Gauge, Heatmap, DayStrip, Progress, Sparkline } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
+import { FoodEffects } from '@/components/FoodEffects';
+import { sleepEffects } from '@/lib/food';
 import { addDays } from '@shared/time';
 import { formatDuration, formatClock, type Day } from '@shared/metrics';
 import { fmt, longDate, cx } from '@/lib/format';
@@ -148,10 +150,13 @@ export function Dashboard() {
         </Panel>
       </div>
 
-      <Panel title="Pas quotidiens" accent={COLORS.activity} right={<Link to="/activite" className="label hover:text-hud">détails →</Link>}>
-        <Heatmap cells={heatDays.map((d) => ({ date: d.date, value: d.steps ?? null, known: d.has_ring }))} color="var(--activity)" max={(p?.steps_goal ?? 7000) * 1.25}
-          format={(c) => `${fmt(c.value)} pas`} legend={['0', `${fmt((p?.steps_goal ?? 7000) * 1.25)} +`]} />
-      </Panel>
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+        <Panel title="Pas quotidiens" accent={COLORS.activity} right={<Link to="/activite" className="label hover:text-hud">détails →</Link>}>
+          <Heatmap cells={heatDays.map((d) => ({ date: d.date, value: d.steps ?? null, known: d.has_ring }))} color="var(--activity)" max={(p?.steps_goal ?? 7000) * 1.25}
+            format={(c) => `${fmt(c.value)} pas`} legend={['0', `${fmt((p?.steps_goal ?? 7000) * 1.25)} +`]} />
+        </Panel>
+        <FoodTile day={td} days={days.slice(-90)} goal={p?.kcal_goal ?? null} link={selected && !isToday ? `/alimentation?jour=${selected}` : '/alimentation'} />
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Trend label="Pas · 14 j" values={series(last14, 'steps')} color="var(--activity)" avg={avgOf(last14, 'steps')} f={(v) => fmt(v)} />
@@ -160,6 +165,29 @@ export function Dashboard() {
         <Trend label="Récupération · 14 j" values={series(last14, 'recovery_index')} color="var(--recovery)" avg={avgOf(last14, 'recovery_index')} f={(v) => fmt(v)} />
       </div>
     </div>
+  );
+}
+
+/** Alimentation du jour + ce qu'elle semble faire au sommeil de la nuit suivante (90 derniers jours). */
+function FoodTile({ day, days, goal, link }: { day?: Day; days: Day[]; goal: number | null; link: string }) {
+  const effects = useMemo(() => sleepEffects(days, 'sleep_score', goal), [days, goal]);
+  const kcal = day?.kcal_total ?? null;
+  return (
+    <Panel title="Alimentation × sommeil" accent={COLORS.food} right={<Link to={link} className="label hover:text-hud">détails →</Link>}>
+      <div className="flex items-end gap-4">
+        <div>
+          <div className="label !text-[9.5px]">Kcal estimées</div>
+          <div className="num text-3xl font-semibold" style={{ color: 'var(--food)' }}>{fmt(kcal)}</div>
+        </div>
+        <div className="grid flex-1 grid-cols-2 gap-2 pb-1">
+          <Mini label="Hors repas" value={day?.kcal_extra != null ? fmt(day.kcal_extra) : '—'} />
+          <Mini label="Caféine" value={day?.caffeine_mg != null ? `${fmt(day.caffeine_mg)} mg` : '—'} />
+        </div>
+      </div>
+      {goal && <Progress value={kcal} max={goal} color="var(--food)" className="mt-2" />}
+      <div className="label mt-4 mb-2 !text-[9.5px]">Score de sommeil la nuit suivante · avec vs sans</div>
+      <FoodEffects effects={effects} compact />
+    </Panel>
   );
 }
 

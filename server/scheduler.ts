@@ -3,6 +3,7 @@ import { getSetting, logSync, setSetting } from './db.ts';
 import { TZ } from './config.ts';
 import { settings } from './settings.ts';
 import { syncUltrahuman } from './ultrahuman.ts';
+import { mealieConfigured, syncMeals } from './food.ts';
 import { currentState, notify, syncPresence } from './homeassistant.ts';
 import { getDays, status } from './days.ts';
 import { devices, pushAll } from './push.ts';
@@ -59,10 +60,12 @@ export async function outsideNudge(now = Date.now()): Promise<boolean> {
 export function startScheduler(): () => void {
   const ring = () => { if (settings().uh_token) quiet(syncUltrahuman()); };
   const presence = () => { const s = settings(); if (s.ha_url && s.ha_token && s.ha_person) quiet(syncPresence()); };
+  const food = () => { if (mealieConfigured()) quiet(syncMeals()); };
   const reminder = () => { quiet(weightReminder()); quiet(outsideNudge()); };
-  const first = setTimeout(() => { ring(); presence(); reminder(); }, 3000);
+  const first = setTimeout(() => { ring(); presence(); food(); reminder(); }, 3000);
   const timers = [
     setInterval(ring, 30 * 60_000),
+    setInterval(food, 30 * 60_000),
     setInterval(presence, 10 * 60_000),
     setInterval(reminder, 15 * 60_000),
   ];
