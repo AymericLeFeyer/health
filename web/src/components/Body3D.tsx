@@ -35,7 +35,7 @@ function bodyParts(): Part[] {
   return parts;
 }
 
-export default function Body3D({ color, height = 360, anchors, onFrame, active, onHover }: {
+export default function Body3D({ color, height = 360, anchors, onFrame, active, onHover, shift }: {
   color?: string; height?: number | string;
   /** Points suivis à l'écran, et rappel à chaque image avec leurs positions (en px dans le conteneur). */
   anchors?: Record<string, Anchor>; onFrame?: (pts: Record<string, Projected>) => void;
@@ -43,10 +43,12 @@ export default function Body3D({ color, height = 360, anchors, onFrame, active, 
   active?: { zones: string[]; color: string } | null;
   /** Zone du corps sous la souris (null hors du corps). */
   onHover?: (zone: string | null) => void;
+  /** Décalage du corps à l'écran (px), pour lui faire de la place à côté d'une fenêtre ; il glisse en douceur. */
+  shift?: { x: number; y: number } | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const live = useRef({ anchors, onFrame, active, onHover });
-  live.current = { anchors, onFrame, active, onHover };
+  const live = useRef({ anchors, onFrame, active, onHover, shift });
+  live.current = { anchors, onFrame, active, onHover, shift };
   const { theme } = useTheme();
   const light = theme === 'light';
   const hue = color ?? (light ? '#0b7fc0' : '#5fd4ff');
@@ -97,7 +99,8 @@ export default function Body3D({ color, height = 360, anchors, onFrame, active, 
     }
     // la bague, à l'annulaire gauche : un anneau plein qui brille, et une zone à elle
     const ringGeo = new THREE.TorusGeometry(0.026, 0.008, 8, 28);
-    const ringMat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: light ? 0.85 : 1, blending: blend, depthWrite: false });
+    const gold = new THREE.Color(getComputedStyle(el).getPropertyValue('--ring').trim() || '#f0c060');
+    const ringMat = new THREE.MeshBasicMaterial({ color: gold, transparent: true, opacity: light ? 0.85 : 1, blending: blend, depthWrite: false });
     const ringHalo = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
     const ring = new THREE.Mesh(ringGeo, ringMat);
     const ringHolder = new THREE.Group();
@@ -143,6 +146,7 @@ export default function Body3D({ color, height = 360, anchors, onFrame, active, 
     scene.add(scan);
     disposables.push(scanGeo, scanMat, scanEdgeGeo, scanEdgeMat);
 
+    const off = { x: 0, y: 0, dirty: false };
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
       renderer.setSize(w, h, false);
@@ -150,6 +154,7 @@ export default function Body3D({ color, height = 360, anchors, onFrame, active, 
       renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      off.dirty = true;
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
@@ -184,7 +189,7 @@ export default function Body3D({ color, height = 360, anchors, onFrame, active, 
         for (const m of [hiWire, hiFill, hiDot]) m.color.set(c || hue);
       }
       const ringOn = !!a && (a.zones.includes('ring') || a.zones.includes('all'));
-      ringMat.color.set(ringOn ? hiWire.color : col);
+      ringMat.color.set(ringOn ? hiWire.color : gold);
       ring.scale.setScalar(ringOn ? 1.35 : 1);
       for (const p of pieces) {
         const on = !!a && (a.zones.includes('all') || a.zones.includes(p.zone));
@@ -230,6 +235,17 @@ export default function Body3D({ color, height = 360, anchors, onFrame, active, 
         scan.visible = false;
       }
       paint();
+      // glissement du corps (décalage de la vue de la caméra)
+      const goal = live.current.shift ?? { x: 0, y: 0 };
+      const k = reduced ? 1 : 0.14;
+      const nx = off.x + (goal.x - off.x) * k, ny = off.y + (goal.y - off.y) * k;
+      if (Math.abs(nx - off.x) > 0.05 || Math.abs(ny - off.y) > 0.05 || off.dirty) {
+        off.x = Math.abs(goal.x - nx) < 0.3 ? goal.x : nx;
+        off.y = Math.abs(goal.y - ny) < 0.3 ? goal.y : ny;
+        off.dirty = false;
+        const w = el.clientWidth, h = el.clientHeight;
+        if (off.x || off.y) camera.setViewOffset(w, h, -off.x, -off.y, w, h); else camera.clearViewOffset();
+      }
       project();
       renderer.render(scene, camera);
     };

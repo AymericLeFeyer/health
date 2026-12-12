@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStatus, useDays } from '@/lib/api';
 import { Panel, Notice, SetupHint, COLORS } from '@/components/ui';
-import { Gauge, Heatmap, DayStrip, Progress, Sparkline, HourBars } from '@/components/charts';
+import { Gauge, Heatmap, Progress, Sparkline } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { BodyScan } from '@/components/BodyScan';
 import { BriefStrip } from '@/components/Hud';
@@ -13,7 +13,7 @@ import { sleepEffects } from '@/lib/food';
 import { addDays } from '@shared/time';
 import { formatDuration, type Day } from '@shared/metrics';
 import { fmt, longDate, cx } from '@/lib/format';
-import { avgOf, series, streaks } from '@/lib/derive';
+import { avgOf, dayIndices, series, streaks } from '@/lib/derive';
 
 
 export function Dashboard() {
@@ -34,6 +34,7 @@ export function Dashboard() {
   const last14 = days.slice(-14);
   const p = status?.profile;
   const [focus, setFocus] = useState<string | null>(null);
+  const idx3 = useMemo(() => dayIndices(days, selected, today, p?.kcal_goal), [days, selected, today, p?.kcal_goal]);
   const w = status?.weight;
 
   const outStats = useMemo(() => {
@@ -49,7 +50,6 @@ export function Dashboard() {
   const pick = (k: keyof Day) => (td?.[k] ?? yd?.[k] ?? null) as number | null;
   const firstWithData = days.findIndex((d) => d.has_ring || d.outside_min !== null);
   const heatDays = firstWithData >= 0 ? days.slice(Math.max(0, Math.min(firstWithData, days.length - 84))) : days.slice(-84);
-  const sleepSeg = td?.bedtime_end && td?.wake_hour !== null && td?.wake_hour !== undefined ? [{ start: 0, end: td.wake_hour }] : [];
 
   return (
     <div className="space-y-4">
@@ -76,53 +76,33 @@ export function Dashboard() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr] [&>*]:min-w-0">
-        {/* Gauche : le scan corporel, puis « En bref » */}
+        {/* Gauche : le scan corporel */}
+        <Panel className="overflow-hidden !p-0">
+          <BodyScan date={selected} today={today} td={td} yd={yd} focus={focus} />
+        </Panel>
+
+        {/* Droite : « En bref », puis tous les indices du jour */}
         <div className="space-y-4">
-          <Panel className="overflow-hidden !p-0">
-            <BodyScan date={selected} today={today} td={td} yd={yd} focus={focus} />
-          </Panel>
           <Panel title="En bref" accent={COLORS.hud} className="relative z-20 !overflow-visible">
             <BriefStrip date={selected} onFocus={setFocus} />
           </Panel>
-        </div>
 
-        {/* Droite : les cadrans et la journée */}
-        <div className="space-y-4">
           <Panel title="Indices du jour" accent={COLORS.hud}>
-            <div className="grid grid-cols-3 gap-2">
-              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={118} />
-              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={118} />
-              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={118} />
+            <div className="grid grid-cols-3 gap-x-2 gap-y-4">
+              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={112} />
+              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={112} />
+              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={112}
+                sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />
+              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={112}
+                sub={<span className="num">{fmt(td?.steps)}{idx3.steps.usual !== null && <span className="text-faint"> · hab. {fmt(idx3.steps.usual)}</span>}</span>} />
+              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={112}
+                sub={<span className="num">{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}{idx3.outside.usual !== null && <span className="text-faint"> · hab. {formatDuration(idx3.outside.usual)}</span>}</span>} />
+              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={112}
+                sub={<span className="num">{fmt(td?.kcal_total)} kcal{p?.kcal_goal ? <span className="text-faint"> · obj. {fmt(p.kcal_goal)}</span> : <span className="text-faint"> · sans objectif</span>}</span>} />
             </div>
-          </Panel>
-
-          <Panel title={isToday ? 'Journée en cours' : 'Journée'} accent={COLORS.activity}>
-            <div className="space-y-5">
-              <div>
-                <div className="flex items-baseline justify-between">
-                  <span className="label">Pas</span>
-                  <span className="num text-xs text-muted">objectif {fmt(p?.steps_goal)}</span>
-                </div>
-                <div className="num text-5xl font-semibold" style={{ color: 'var(--activity)', textShadow: 'var(--num-glow, none)' }}>{fmt(td?.steps)}</div>
-                <Progress value={td?.steps} max={p?.steps_goal ?? 7000} color={COLORS.activity} className="mt-2" />
-                {td?.steps_hourly && <HourBars values={td.steps_hourly} />}
-              </div>
-              <div>
-                <div className="flex items-baseline justify-between">
-                  <span className="label">Temps dehors</span>
-                  <span className="num text-xs text-muted">objectif {formatDuration(p?.outside_goal_min)}</span>
-                </div>
-                <div className="num text-3xl font-semibold" style={{ color: 'var(--outside)' }}>{td?.outside_min === null || !td ? '—' : formatDuration(td.outside_min)}</div>
-                <Progress value={td?.outside_min} max={p?.outside_goal_min || 60} color={COLORS.outside} className="mt-2" />
-                <div className="mt-3"><DayStrip segments={td?.segments ?? []} sleep={sleepSeg} hours /></div>
-              </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-line pt-4">
-                <Mini label="Minutes actives" value={fmt(td?.active_minutes)} />
-                <Mini label="Temps inactif" value={formatDuration(td?.inactive_minutes)} />
-                <Mini label="Sorties" value={fmt(td?.outings)} />
-                <Mini label="Sommeil" value={td?.sleep_total_min ? `${formatDuration(td.sleep_total_min)}` : '—'} />
-              </div>
-            </div>
+            <p className="mt-3 text-[11px] leading-snug text-faint">
+              Pas, dehors, alimentation : 50 = une journée comme d’habitude (médiane des 30 jours d’avant, au même moment pour aujourd’hui). Le double de d’habitude donne ~87, la moitié ~13. Alimentation : écart à l’objectif kcal, plus petit que d’habitude = plus haut.
+            </p>
           </Panel>
         </div>
       </div>

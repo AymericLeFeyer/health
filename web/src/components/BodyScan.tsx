@@ -88,11 +88,11 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
           </div>
           {food && <InsightCard insight={food} />}
         </> },
-      { key: 'ring', label: 'Bague', icon: Gem, color: 'var(--hud)', side: 'right', top: 42, anchor: { at: [0.318, 0.755, 0.06] }, parts: ['ring', 'hand'],
+      { key: 'ring', label: 'Bague', icon: Gem, color: 'var(--ring)', side: 'right', top: 42, anchor: { at: [0.318, 0.755, 0.06] }, parts: ['ring', 'hand'],
         value: num(pick('skin_temp'), ' °C', 1), sub: `SpO2 ${num(pick('spo2'), ' %')} · VO2 ${num(pick('vo2_max'))}`, tone: ringTone,
         body: <>
           <div className="mb-3 grid grid-cols-3 gap-2">
-            <HudStat label="Temp. peau" value={num(pick('skin_temp'), '°', 1)} color="var(--hud)" />
+            <HudStat label="Temp. peau" value={num(pick('skin_temp'), '°', 1)} color="var(--ring)" />
             <HudStat label="SpO2" value={num(pick('spo2'), ' %')} />
             <HudStat label="VO2 max" value={num(pick('vo2_max'))} />
           </div>
@@ -144,9 +144,10 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
   const [hover, setHover] = useState<Key | null>(null);
   const [pinned, setPinned] = useState<Key | null>(null);
   const [bodyHover, setBodyHover] = useState<Key | null>(null);
-  const activeKey = pinned ?? hover ?? bodyHover;
+  // fenêtre : étiquette survolée ou zone épinglée ; le survol du corps allume seulement la zone
+  const activeKey = pinned ?? hover;
   const active = zones.find((z) => z.key === activeKey) ?? null;
-  const lit = active ?? zones.find((z) => z.key === focus) ?? null;
+  const lit = active ?? zones.find((z) => z.key === (bodyHover ?? focus)) ?? null;
   const box = useDismiss<HTMLDivElement>(pinned !== null, () => setPinned(null));
   const leave = useRef<number>(0);
   const enter = (k: Key) => { window.clearTimeout(leave.current); setHover(k); };
@@ -176,13 +177,25 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
   }, [zones]);
 
   const mobile = size.w > 0 && size.w < 512;
+  // fenêtre posée sur la colonne d'étiquettes de son côté (en bas sur téléphone), et le corps glisse pour rester visible
+  const POP_W = 320;
   const popStyle = (z: Zone, t?: HTMLButtonElement | null): React.CSSProperties => {
     if (mobile || !t) return {};
     const below = z.top > 50;
-    const pos: React.CSSProperties = z.side === 'left' ? { left: t.offsetLeft + t.offsetWidth + 14 } : { right: size.w - t.offsetLeft + 14 };
-    return { ...pos, ...(below ? { bottom: Math.max(8, size.h - t.offsetTop - t.offsetHeight) } : { top: Math.max(8, t.offsetTop) }),
-      ['--origin' as string]: `${below ? 'bottom' : 'top'} ${z.side === 'left' ? 'left' : 'right'}` };
+    return { ...(z.side === 'left' ? { left: 12 } : { right: 12 }), width: POP_W,
+      ...(below ? { bottom: Math.max(8, size.h - t.offsetTop - t.offsetHeight) } : { top: Math.max(8, t.offsetTop) }),
+      ['--origin' as string]: `${below ? 'bottom' : 'top'} ${z.side}` };
   };
+  const shift = useMemo(() => {
+    if (!active || !size.w) return null;
+    if (mobile) {
+      if (active.anchor.fixed) return null;
+      const frac = (2.02 - active.anchor.at[1]) / 2.24; // hauteur de la zone dans le cadre (0 = haut)
+      return frac > 0.38 ? { x: 0, y: -Math.min(0.55, frac - 0.22) * size.h } : null;
+    }
+    const bodyHalf = 0.2 * size.h, room = 12 + POP_W + 24 - (size.w / 2 - bodyHalf);
+    return room > 0 ? { x: active.side === 'left' ? room : -room, y: 0 } : null;
+  }, [active, mobile, size]);
 
   return (
     <div ref={box} className="@container relative h-[540px] select-none sm:h-[640px] lg:h-[700px]">
@@ -195,7 +208,7 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
       <div className={cx('absolute inset-0', bodyHover && 'cursor-pointer')}
         onClick={() => bodyHover && setPinned((k) => (k === bodyHover ? null : bodyHover))}>
         <Suspense fallback={null}>
-          <Body3D height="100%" anchors={anchors} onFrame={onFrame}
+          <Body3D height="100%" anchors={anchors} onFrame={onFrame} shift={shift}
             active={lit ? { zones: lit.parts, color: lit.color } : null}
             onHover={(part) => setBodyHover(part ? PART_TO_KEY[part] ?? null : null)} />
         </Suspense>
@@ -220,7 +233,7 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
           <button key={z.key} ref={(el) => { tags.current[z.key] = el; }} type="button" aria-expanded={activeKey === z.key}
             onMouseEnter={() => enter(z.key)} onMouseLeave={out} onFocus={() => enter(z.key)} onBlur={out}
             onClick={() => setPinned((k) => (k === z.key ? null : z.key))}
-            className={cx('hud-tag absolute z-10 w-[84px] rounded-md px-1.5 py-1 @lg:w-[150px] @lg:px-2.5 @lg:py-1.5', z.side === 'left' ? 'left-1.5 text-left @lg:left-4' : 'right-1.5 text-right @lg:right-4')}
+            className={cx('hud-tag absolute z-10 transition-opacity duration-300', active && active.key !== z.key && 'opacity-25', 'w-[84px] rounded-md px-1.5 py-1 @lg:w-[150px] @lg:px-2.5 @lg:py-1.5', z.side === 'left' ? 'left-1.5 text-left @lg:left-4' : 'right-1.5 text-right @lg:right-4')}
             style={{ top: `${z.top}%`, ['--c' as string]: z.color }} data-on={on}>
             <div className={cx('flex items-center gap-1.5', z.side === 'right' && 'flex-row-reverse')}>
               <z.icon size={12} style={{ color: z.color }} className="shrink-0" />
@@ -236,7 +249,7 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
       {active && (
         <HudPop key={active.key} title={active.label} color={active.color} tone={active.tone} icon={active.icon}
           onClose={pinned ? () => setPinned(null) : undefined} onMouseEnter={() => enter(active.key)} onMouseLeave={out}
-          className={cx('absolute', mobile && 'inset-x-2 bottom-2 w-auto')} style={popStyle(active, tags.current[active.key])}>
+          className={cx('absolute', mobile && 'inset-x-2 bottom-2 max-h-[52%] w-auto overflow-y-auto')} style={popStyle(active, tags.current[active.key])}>
           {active.body}
           {active.link && <Link to={active.link} className="label mt-3 inline-block hover:text-hud" style={{ color: active.color }}>détails →</Link>}
         </HudPop>

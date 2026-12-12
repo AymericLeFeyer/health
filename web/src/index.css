@@ -32,6 +32,7 @@
   --sleep-deep: #6a4ce2;
   /* fonds translucides (barres, infobulles, légendes sur la 3D) */
   --overlay: #060b12;
+  --ring: #f0c060;
   --grid: rgba(95, 212, 255, 0.035);
   --shadow: rgba(0, 0, 0, 0.8);
   --num-glow: 0 0 24px rgba(240, 120, 47, 0.35);
@@ -61,6 +62,7 @@
   --warn: #b45309;
   --bad: #dc2626;
   --overlay: #ffffff;
+  --ring: #b7860b;
   --grid: rgba(11, 127, 192, 0.05);
   --shadow: rgba(15, 40, 60, 0.18);
   --num-glow: none;
