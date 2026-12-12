@@ -129,6 +129,8 @@ export interface FoodDay {
   caffeine_mg: number | null;
   caffeine_late_mg: number | null;
   sodas: number | null;
+  /** Encas (sucrés ou salés) notés dans la journée. */
+  snacks: number | null;
   last_caffeine_hour: number | null;
   /** Repas planifiés sans calories connues. */
   meals_missing_kcal: number;
@@ -159,7 +161,7 @@ export function intakeDay(i: Pick<Intake, 'date' | 'time'>, addDays: (d: string,
 
 export const emptyFoodDay = (): FoodDay => ({
   kcal_total: null, kcal_meals: null, kcal_extra: null, kcal_late: null, dinner_kcal: null,
-  caffeine_mg: null, caffeine_late_mg: null, sodas: null, last_caffeine_hour: null, meals_missing_kcal: 0,
+  caffeine_mg: null, caffeine_late_mg: null, sodas: null, snacks: null, last_caffeine_hour: null, meals_missing_kcal: 0,
 });
 
 /**
@@ -184,6 +186,7 @@ export function foodDay(meals: Meal[], intakes: (Intake & { hour: number })[]): 
     caffeine_mg: sum(caf.map((i) => i.caffeine)),
     caffeine_late_mg: sum(caf.filter((i) => i.hour >= CAFFEINE_CUTOFF).map((i) => i.caffeine)),
     sodas: intakes.filter((i) => INTAKE_KIND[i.kind]?.soda).length,
+    snacks: intakes.filter((i) => INTAKE_KIND[i.kind]?.group === 'snack').length,
     last_caffeine_hour: caf.length ? Math.max(...caf.map((i) => i.hour)) : null,
     meals_missing_kcal: meals.filter((m) => m.kcal === null).length,
   };

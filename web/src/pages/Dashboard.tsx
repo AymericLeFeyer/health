@@ -1,5 +1,5 @@
 // Centre de contrôle : la journée en cours, la silhouette 3D, et les tendances longues.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStatus, useDays } from '@/lib/api';
@@ -13,7 +13,7 @@ import { sleepEffects } from '@/lib/food';
 import { addDays } from '@shared/time';
 import { formatDuration, type Day } from '@shared/metrics';
 import { fmt, longDate, cx } from '@/lib/format';
-import { avgOf, dayIndices, series, streaks } from '@/lib/derive';
+import { avgOf, dayIndices, series, SNACK_PENALTY, streaks } from '@/lib/derive';
 
 
 export function Dashboard() {
@@ -34,6 +34,16 @@ export function Dashboard() {
   const last14 = days.slice(-14);
   const p = status?.profile;
   const [focus, setFocus] = useState<string | null>(null);
+  // « En bref » → zone ouverte sur le scan (et on fait défiler jusqu'au scan s'il est hors de l'écran, sur téléphone)
+  const [pin, setPin] = useState<{ key: string; n: number } | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const scanRef = useRef<HTMLDivElement>(null);
+  const pick3 = (zone: string | null) => {
+    setPin(zone ? { key: zone, n: Date.now() } : null);
+    if (!zone) setPinned(null);
+    const r = scanRef.current?.getBoundingClientRect();
+    if (zone && r && (r.bottom < 120 || r.top > window.innerHeight - 120)) scanRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const idx3 = useMemo(() => dayIndices(days, selected, today, p?.kcal_goal), [days, selected, today, p?.kcal_goal]);
   const w = status?.weight;
 
@@ -76,33 +86,32 @@ export function Dashboard() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr] [&>*]:min-w-0">
-        {/* Gauche : le scan corporel */}
-        <Panel className="overflow-hidden !p-0">
-          <BodyScan date={selected} today={today} td={td} yd={yd} focus={focus} />
-        </Panel>
+        {/* Gauche : le scan corporel ; il prend la hauteur de la colonne de droite (700 px au moins) */}
+        <div ref={scanRef} className="scroll-mt-20">
+          <Panel className="h-full overflow-hidden !p-0">
+            <BodyScan date={selected} today={today} td={td} yd={yd} focus={focus} pin={pin} onPin={setPinned} />
+          </Panel>
+        </div>
 
         {/* Droite : « En bref », puis tous les indices du jour */}
-        <div className="space-y-4">
-          <Panel title="En bref" accent={COLORS.hud} className="relative z-20 !overflow-visible">
-            <BriefStrip date={selected} onFocus={setFocus} />
+        <div className="flex flex-col gap-4">
+          <Panel title="En bref" accent={COLORS.hud}>
+            <BriefStrip date={selected} active={pinned} onFocus={setFocus} onPick={pick3} />
           </Panel>
 
-          <Panel title="Indices du jour" accent={COLORS.hud}>
-            <div className="grid grid-cols-3 gap-x-2 gap-y-4">
-              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={112} />
-              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={112} />
-              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={112}
+          <Panel title="Indices du jour" accent={COLORS.hud} className="flex flex-1 flex-col">
+            <div className="grid flex-1 grid-cols-3 content-around gap-x-2 gap-y-4">
+              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={118} />
+              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={118} />
+              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={118}
                 sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />
-              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={112}
+              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={118}
                 sub={<span className="num">{fmt(td?.steps)}{idx3.steps.usual !== null && <span className="text-faint"> · hab. {fmt(idx3.steps.usual)}</span>}</span>} />
-              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={112}
+              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={118}
                 sub={<span className="num">{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}{idx3.outside.usual !== null && <span className="text-faint"> · hab. {formatDuration(idx3.outside.usual)}</span>}</span>} />
-              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={112}
-                sub={<span className="num">{fmt(td?.kcal_total)} kcal{p?.kcal_goal ? <span className="text-faint"> · obj. {fmt(p.kcal_goal)}</span> : <span className="text-faint"> · sans objectif</span>}</span>} />
+              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={118}
+                sub={<span className="num">{fmt(td?.kcal_total)} kcal{td?.snacks ? <span className="text-faint"> · {td.snacks} encas (−{td.snacks * SNACK_PENALTY})</span> : null}</span>} />
             </div>
-            <p className="mt-3 text-[11px] leading-snug text-faint">
-              Pas, dehors, alimentation : 50 = une journée comme d’habitude (médiane des 30 jours d’avant, au même moment pour aujourd’hui). Le double de d’habitude donne ~87, la moitié ~13. Alimentation : écart à l’objectif kcal, plus petit que d’habitude = plus haut.
-            </p>
           </Panel>
         </div>
       </div>

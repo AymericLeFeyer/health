@@ -117,6 +117,7 @@ export const METRICS: MetricDef[] = [
   { key: 'caffeine_mg', label: 'Caféine', unit: 'mg', category: 'alimentation', better: 0 },
   { key: 'caffeine_late_mg', label: 'Caféine après 14 h', short: 'Caféine tard', unit: 'mg', category: 'alimentation', better: -1 },
   { key: 'sodas', label: 'Sodas', unit: '', category: 'alimentation', better: -1 },
+  { key: 'snacks', label: 'Encas', unit: '', category: 'alimentation', better: -1 },
 ];
 
 export const METRIC = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<string, MetricDef>;

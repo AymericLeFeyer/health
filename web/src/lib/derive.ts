@@ -46,6 +46,9 @@ const median = (xs: number[]) => { if (!xs.length) return null; const a = [...xs
 export const effortScore = (v: number, usual: number) =>
   Math.max(0, Math.min(100, Math.round(50 + 50 * Math.tanh(1.4 * Math.log(Math.max(v, 1e-3) / usual)))));
 
+/** Points perdus par encas sur l'indice d'alimentation. */
+export const SNACK_PENALTY = 10;
+
 export type DayIndex = { index: number | null; usual: number | null };
 
 /** Indices Pas, Dehors et Alimentation du jour `date`, comparés aux 30 jours d'avant (au même moment de la journée pour aujourd'hui). */
@@ -74,12 +77,17 @@ export function dayIndices(days: Day[], date: string | undefined, today: string 
     outside = { index: ref === null ? null : effortScore(day.outside_min, Math.max(10 * elapsed, ref)), usual: ref };
   }
 
-  // alimentation : l'écart à l'objectif kcal, comparé à ton écart habituel (plus proche que d'habitude = plus haut)
+  // alimentation : l'écart à l'objectif kcal (à défaut, à ta journée habituelle), comparé à ton écart habituel
+  // (plus proche que d'habitude = plus haut), puis −10 points par encas
   let food = none;
-  if (day.kcal_total != null && kcalGoal) {
-    const gap = (k: number) => Math.abs(k - kcalGoal);
-    const usualGap = median(numbers(past.map((d) => d.kcal_total)).map(gap)) ?? kcalGoal * 0.1;
-    food = { index: effortScore(Math.max(kcalGoal * 0.03, usualGap), Math.max(kcalGoal * 0.03, gap(day.kcal_total))), usual: usualGap };
+  if (day.kcal_total != null) {
+    const ref = kcalGoal || median(numbers(past.map((d) => d.kcal_total)));
+    if (ref) {
+      const gap = (k: number) => Math.abs(k - ref);
+      const usualGap = median(numbers(past.map((d) => d.kcal_total)).map(gap)) ?? ref * 0.1;
+      const base = effortScore(Math.max(ref * 0.08, usualGap), Math.max(ref * 0.03, gap(day.kcal_total)));
+      food = { index: Math.max(0, base - SNACK_PENALTY * (day.snacks ?? 0)), usual: ref };
+    }
   }
   return { steps, outside, food };
 }

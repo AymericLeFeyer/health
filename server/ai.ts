@@ -16,7 +16,7 @@ const COLS: [keyof Day, string][] = [
   ['sleep_score', 'score_sommeil'], ['sleep_total_min', 'sommeil_min'], ['sleep_deep_min', 'profond_min'], ['sleep_rem_min', 'paradoxal_min'],
   ['sleep_efficiency', 'efficacité'], ['bedtime_hour', 'coucher'], ['wake_hour', 'lever'], ['weight', 'poids_kg'],
   ['kcal_total', 'kcal'], ['kcal_extra', 'kcal_hors_repas'], ['kcal_late', 'kcal_après_21h'], ['caffeine_mg', 'caféine_mg'],
-  ['caffeine_late_mg', 'caféine_après_14h_mg'], ['sodas', 'sodas'],
+  ['caffeine_late_mg', 'caféine_après_14h_mg'], ['sodas', 'sodas'], ['snacks', 'encas'],
 ];
 
 const cell = (d: Day, k: keyof Day): string => {

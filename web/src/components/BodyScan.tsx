@@ -1,6 +1,6 @@
 // Scan corporel : la silhouette de face, des étiquettes reliées aux parties du corps (tête = sommeil, cœur, ventre = alimentation,
 // bague au doigt, jambes = mouvement, pieds = pas et sorties, socle = balance). Survol ou clic : une fenêtre HUD avec le détail.
-import { lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Footprints, Gem, HeartPulse, Moon, Scale, Trees, Utensils, Zap } from 'lucide-react';
 import type { Anchor, Projected } from '@/components/Body3D';
@@ -32,7 +32,11 @@ const unitless = (v: string): [string, string] => { const m = v.match(/^(.*?)(\s
 const fromInsight = (i: Insight | null): Tone => i?.tone ?? 'none';
 const num = (v: number | null | undefined, unit = '', d = 0) => (v === null || v === undefined ? '—' : `${fmt(v, d)}${unit}`);
 
-export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?: string; td?: Day; yd?: Day; focus?: string | null }) {
+export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
+  date?: string; today?: string; td?: Day; yd?: Day; focus?: string | null;
+  /** Zone à ouvrir depuis l'extérieur (« En bref ») ; `n` change à chaque demande. */
+  pin?: { key: string; n: number } | null; onPin?: (key: string | null) => void;
+}) {
   const { data: status } = useStatus();
   const p = status?.profile;
   const w = status?.weight;
@@ -149,6 +153,8 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
   const active = zones.find((z) => z.key === activeKey) ?? null;
   const lit = active ?? zones.find((z) => z.key === (bodyHover ?? focus)) ?? null;
   const box = useDismiss<HTMLDivElement>(pinned !== null, () => setPinned(null));
+  useEffect(() => { setPinned(pin ? (pin.key as Key) : null); }, [pin]);
+  useEffect(() => { onPin?.(pinned); }, [pinned, onPin]);
   const leave = useRef<number>(0);
   const enter = (k: Key) => { window.clearTimeout(leave.current); setHover(k); };
   const out = () => { leave.current = window.setTimeout(() => setHover(null), 140); };
@@ -198,7 +204,7 @@ export function BodyScan({ date, today, td, yd, focus }: { date?: string; today?
   }, [active, mobile, size]);
 
   return (
-    <div ref={box} className="@container relative h-[540px] select-none sm:h-[640px] lg:h-[700px]">
+    <div ref={box} className="@container relative h-[540px] select-none sm:h-[640px] lg:h-full lg:min-h-[700px]">
       {/* grille et graduations de fond */}
       <div className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(var(--line-soft)_1px,transparent_1px),linear-gradient(90deg,var(--line-soft)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden"><div className="scanline h-24 w-full" /></div>

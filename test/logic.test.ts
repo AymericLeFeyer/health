@@ -168,6 +168,7 @@ test('alimentation : estimations, journée alimentaire, résumé du jour', () =>
   assert.equal(d.caffeine_mg, 132);
   assert.equal(d.caffeine_late_mg, 32);
   assert.equal(d.sodas, 1);
+  assert.equal(d.snacks, 1); // les boissons ne comptent pas comme encas
   assert.equal(d.last_caffeine_hour, 16);
   assert.equal(d.meals_missing_kcal, 1);
   // rien de planifié : le total reste inconnu ; rien du tout : tout est inconnu
