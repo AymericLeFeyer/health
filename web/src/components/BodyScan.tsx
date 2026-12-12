@@ -210,7 +210,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
       <div className="pointer-events-none absolute right-4 top-3 z-10 num text-[10px] text-faint">{date ?? ''}</div>
 
       <div className={cx('absolute inset-0', bodyHover && 'cursor-pointer')}
-        onClick={() => bodyHover && setPinned((k) => (k === bodyHover ? null : bodyHover))}>
+        onClick={() => setPinned((k) => (bodyHover && k !== bodyHover ? bodyHover : null))}>
         <Suspense fallback={null}>
           <Body3D height="100%" anchors={anchors} onFrame={onFrame} shift={shift}
             active={lit ? { zones: lit.parts, color: lit.color } : null}

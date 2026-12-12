@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useStatus, useDays } from '@/lib/api';
-import { Panel, Notice, SetupHint, COLORS } from '@/components/ui';
+import { Panel, Notice, SetupHint, COLORS, useMedia } from '@/components/ui';
 import { Gauge, Heatmap, Progress, Sparkline } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { BodyScan } from '@/components/BodyScan';
@@ -34,6 +34,7 @@ export function Dashboard() {
   const last14 = days.slice(-14);
   const p = status?.profile;
   const [focus, setFocus] = useState<string | null>(null);
+  const gauge = useMedia('(min-width: 640px)') ? 104 : 92;
   // « En bref » → zone ouverte sur le scan (et on fait défiler jusqu'au scan s'il est hors de l'écran, sur téléphone)
   const [pin, setPin] = useState<{ key: string; n: number } | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function Dashboard() {
   const heatDays = firstWithData >= 0 ? days.slice(Math.max(0, Math.min(firstWithData, days.length - 84))) : days.slice(-84);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 lg:space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <div className="label !text-hud/80">Centre de contrôle{selected && !isToday && <> · <button className="hover:text-hud" onClick={() => today && goTo(today)}>revenir à aujourd’hui</button></>}</div>
@@ -85,7 +86,7 @@ export function Dashboard() {
         </Notice>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr] [&>*]:min-w-0">
+      <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr] lg:gap-4 [&>*]:min-w-0">
         {/* Gauche : le scan corporel ; il prend la hauteur de la colonne de droite (700 px au moins) */}
         <div ref={scanRef} className="scroll-mt-20">
           <Panel className="h-full overflow-hidden !p-0">
@@ -94,22 +95,22 @@ export function Dashboard() {
         </div>
 
         {/* Droite : « En bref », puis tous les indices du jour */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5 lg:gap-4">
           <Panel title="En bref" accent={COLORS.hud} className="flex-1">
             <BriefStrip date={selected} active={pinned} onFocus={setFocus} onPick={pick3} />
           </Panel>
 
           <Panel title="Indices du jour" accent={COLORS.hud}>
             <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={104} />
-              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={104} />
-              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={104}
+              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={gauge} />
+              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={gauge} />
+              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={gauge}
                 sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />
-              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={104}
+              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={gauge}
                 sub={<span className="num">{fmt(td?.steps)}{idx3.steps.usual !== null && <span className="text-faint"> · hab. {fmt(idx3.steps.usual)}</span>}</span>} />
-              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={104}
+              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={gauge}
                 sub={<span className="num">{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}{idx3.outside.usual !== null && <span className="text-faint"> · hab. {formatDuration(idx3.outside.usual)}</span>}</span>} />
-              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={104}
+              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={gauge}
                 sub={<span className="num">{fmt(td?.kcal_total)} kcal{td?.snacks ? <span className="text-faint"> · {td.snacks} encas (−{td.snacks * SNACK_PENALTY})</span> : null}</span>} />
             </div>
           </Panel>

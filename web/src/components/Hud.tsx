@@ -1,11 +1,12 @@
 // Fenêtres « HUD » (projection holographique) et récap « En bref » en pastilles de couleur.
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Moon, X } from 'lucide-react';
 import type { Tone } from '@/lib/insights';
-import { ICON, useActivityInsight, useFoodInsight, useOutingsInsight, useRecoveryInsight } from '@/components/Insight';
-import { useNightVerdict, VERDICT_TONE } from '@/components/NightVerdict';
+import { ICON, InsightCard, useActivityInsight, useFoodInsight, useOutingsInsight, useRecoveryInsight } from '@/components/Insight';
+import { NightVerdict, useNightVerdict, VERDICT_TONE } from '@/components/NightVerdict';
 import { addDays } from '@shared/time';
 import { cx } from '@/lib/format';
+import { useMedia } from '@/components/ui';
 
 /** Rouge, jaune, vert : « normal » compte comme vert. */
 export const STATUS: Record<Tone, string> = { good: 'var(--good)', ok: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--faint)' };
@@ -84,26 +85,40 @@ export function BriefStrip({ date, active, onFocus, onPick }: {
   const activity = useActivityInsight(date);
   const outings = useOutingsInsight(date);
   const food = useFoodInsight(date);
+  // desktop : la carte pilote le scan voisin ; mobile (scan loin au-dessus) : la carte s'ouvre sur place
+  const desktop = useMedia('(min-width: 1024px)');
+  const [open, setOpen] = useState<BriefKey | null>(null);
+  const box = useDismiss<HTMLDivElement>(open !== null, () => setOpen(null));
 
-  const items: { key: BriefKey; label: string; tone: Tone; icon: typeof Moon; color: string; text?: string }[] = [
-    { key: 'night', label: 'Nuit', tone: verdict ? VERDICT_TONE[verdict.state] : 'none', icon: Moon, color: 'var(--sleep)', text: verdict?.headline },
+  const items: { key: BriefKey; label: string; tone: Tone; icon: typeof Moon; color: string; text?: string; body: ReactNode }[] = [
+    { key: 'night', label: 'Nuit', tone: verdict ? VERDICT_TONE[verdict.state] : 'none', icon: Moon, color: 'var(--sleep)', text: verdict?.headline,
+      body: <NightVerdict foodDate={date ? addDays(date, -1) : undefined} /> },
     ...([['recovery', 'Récupération', recovery, 'var(--recovery)'], ['activity', 'Activité', activity, 'var(--activity)'],
       ['outings', 'Sorties', outings, 'var(--outside)'], ['food', 'Alimentation', food, 'var(--food)']] as const).map(([key, label, i, color]) => ({
       key, label, tone: i?.tone ?? 'none', icon: ICON[i?.key ?? key] ?? Moon, color, text: i?.headline,
+      body: i ? <InsightCard insight={i} /> : <p className="text-sm text-muted">Pas encore de donnée.</p>,
     })),
   ];
 
-  // survol : aperçu sur le scan ; clic : la zone reste ouverte
+  // desktop — survol : aperçu sur le scan ; clic : la zone reste ouverte
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div ref={box} className="grid gap-2.5 sm:grid-cols-2">
       {items.map((it, n) => {
-        const zone = BRIEF_ZONE[it.key], on = active === zone;
+        const zone = BRIEF_ZONE[it.key], on = desktop ? active === zone : open === it.key;
+        if (!desktop && on) {
+          return (
+            <HudPop key={it.key} title={it.label} color={it.color} tone={it.tone} icon={it.icon} onClose={() => setOpen(null)}
+              className={cx('w-full max-w-none', n === 0 && 'sm:col-span-2')}>
+              {it.body}
+            </HudPop>
+          );
+        }
         return (
-          <button key={it.key} type="button" aria-pressed={on}
+          <button key={it.key} type="button" aria-pressed={on} aria-expanded={!desktop ? on : undefined}
             // pointerdown arrêté : sinon le scan le prendrait pour un clic en dehors et se refermerait
-            onPointerDown={(e) => e.nativeEvent.stopImmediatePropagation()}
-            onClick={() => onPick?.(on ? null : zone)}
-            onMouseEnter={() => onFocus?.(zone)} onMouseLeave={() => onFocus?.(null)}
+            onPointerDown={(e) => desktop && e.nativeEvent.stopImmediatePropagation()}
+            onClick={() => (desktop ? onPick?.(on ? null : zone) : setOpen(it.key))}
+            onMouseEnter={() => desktop && onFocus?.(zone)} onMouseLeave={() => desktop && onFocus?.(null)}
             className={cx('hud-tag flex items-start gap-3 rounded-md px-3.5 py-3 text-left', n === 0 && 'sm:col-span-2')} data-on={on}
             style={{ ['--c' as string]: on ? it.color : STATUS[it.tone] }}>
             <it.icon size={18} className="mt-0.5 shrink-0" style={{ color: it.color }} />

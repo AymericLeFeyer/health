@@ -1,5 +1,5 @@
 // Briques d'interface communes : panneau HUD, tuile chiffrée, sélecteur de période, messages.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { AlertTriangle, ChevronLeft, ChevronRight, Info, Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme, type ThemePref } from '@/lib/theme';
@@ -174,4 +174,17 @@ export function ThemeToggle({ className }: { className?: string }) {
       <Icon size={18} />
     </button>
   );
+}
+
+/** Suit une media query CSS (ex. « (min-width: 1024px) » pour la mise en page desktop). */
+export function useMedia(query: string) {
+  const [match, setMatch] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setMatch(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, [query]);
+  return match;
 }
