@@ -1,11 +1,11 @@
 // Alimentation : repas planifiés dans Bonap (taille de portion modifiable), encas et boissons, effet sur la nuit suivante.
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronLeft, ChevronRight, Coffee, Cookie, CupSoda, Droplets, Plus, RefreshCw, Trash2, Zap } from 'lucide-react';
+import { Coffee, Cookie, CupSoda, Droplets, Plus, RefreshCw, Trash2, Zap } from 'lucide-react';
 import { api, useDays, useFood, useStatus } from '@/lib/api';
-import { COLORS, Empty, Notice, PageHeader, Panel, PeriodPicker, rangeFor, usePeriod } from '@/components/ui';
+import { COLORS, DayBar, Empty, Notice, PageHeader, Panel, PeriodPicker, rangeFor, useDay, usePeriod } from '@/components/ui';
 import { Bars, Progress } from '@/components/charts';
 import { FoodEffects } from '@/components/FoodEffects';
 import { NightVerdict } from '@/components/NightVerdict';
@@ -31,11 +31,8 @@ export function FoodPage() {
   const qc = useQueryClient();
   const { data: status } = useStatus();
   const today = status?.today;
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('jour');
-  const selected = today && asked && asked < today ? asked : today;
-  const isToday = selected === today;
-  const goTo = (date: string) => setParams(date === today ? {} : { jour: date }, { replace: true });
+  const day = useDay(today);
+  const { selected, isToday } = day;
 
   const { data: food } = useFood(selected, selected);
   const { data: dayData } = useDays(selected, selected);
@@ -63,7 +60,7 @@ export function FoodPage() {
 
   // période pour le graphe et les comparaisons
   const [period, setPeriod] = usePeriod('food', 30);
-  const range = rangeFor(today, period);
+  const range = rangeFor(selected, period);
   const { data: periodDays = [] } = useDays(range.from, range.to);
   const [target, setTarget] = useState<(typeof TARGETS)[number]['key']>('sleep_score');
   const effects = useMemo(() => sleepEffects(periodDays, target, goal), [periodDays, target, goal]);
@@ -85,12 +82,7 @@ export function FoodPage() {
         </Notice>
       )}
 
-      <div className="flex items-center gap-1">
-        <DayButton label="Jour précédent" disabled={!selected} onClick={() => selected && goTo(addDays(selected, -1))}><ChevronLeft size={20} /></DayButton>
-        <h2 className="text-xl font-semibold capitalize md:text-2xl">{selected ? longDate(selected) : '…'}</h2>
-        <DayButton label="Jour suivant" disabled={!selected || isToday} onClick={() => selected && goTo(addDays(selected, 1))}><ChevronRight size={20} /></DayButton>
-        {!isToday && <button className="label ml-2 hover:text-hud" onClick={() => today && goTo(today)}>aujourd’hui</button>}
-      </div>
+      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
 
       <div>
         <div className="label mb-1.5">{isToday ? 'La nuit à venir' : 'La nuit suivante'}</div>
@@ -146,10 +138,10 @@ export function FoodPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr] [&>*]:min-w-0">
-        <Panel title="Calories par jour" accent={COLORS.food} right={<PeriodPicker value={period} onChange={setPeriod} />}>
+        <Panel title="Calories par jour" accent={COLORS.food}>
           {known.length ? (
             <>
-              <Bars data={periodDays.map((d) => ({ date: d.date, value: d.kcal_total ?? null }))} color="var(--food)" goal={goal ?? undefined} goalLabel="objectif" format={(v) => fmt(v)} />
+              <Bars data={periodDays.map((d) => ({ date: d.date, value: d.kcal_total ?? null }))} color="var(--food)" goal={goal ?? undefined} goalLabel="objectif" format={(v) => fmt(v)} selected={selected} onPick={day.goTo} />
               <div className="mt-2 text-[12px] text-muted">Moyenne <span className="num text-text">{fmt(avgKcal)} kcal</span> sur {known.length} jour(s) avec des repas planifiés.</div>
             </>
           ) : <Empty>Le graphe apparaîtra quand des repas avec calories seront planifiés dans Bonap.</Empty>}
@@ -240,15 +232,6 @@ function Choice({ on, onClick, icon: Icon, children }: { on: boolean; onClick: (
       className={cx('inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[12.5px] transition',
         on ? 'border-food/60 bg-food/15 text-food' : 'border-line text-muted hover:border-food/40 hover:text-text')}>
       {Icon && <Icon size={13} />}{children}
-    </button>
-  );
-}
-
-function DayButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="grid h-8 w-8 place-items-center rounded-md text-muted transition hover:bg-panel-2 hover:text-hud disabled:pointer-events-none disabled:opacity-25">
-      {children}
     </button>
   );
 }

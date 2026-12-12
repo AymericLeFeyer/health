@@ -1,11 +1,11 @@
 // Sorties : temps passé hors de chez soi (Home Assistant), calendrier, frises horaires, jours de semaine.
 import { useMemo } from 'react';
 import { useDays, useStatus } from '@/lib/api';
-import { PageHeader, Panel, PeriodPicker, Stat, SetupHint, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
+import { DayBar, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
 import { Bars, DayStrip, Heatmap } from '@/components/charts';
-import { dayLabel, fmt, formatDuration } from '@/lib/format';
+import { dayLabel, fmt, formatClock, formatDuration } from '@/lib/format';
 import { avgOf, streaks } from '@/lib/derive';
-import { weekday } from '@shared/time';
+import { addDays, weekday } from '@shared/time';
 import { mean } from '@shared/stats';
 
 const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -13,8 +13,15 @@ const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 export function OutingsPage() {
   const { data: status } = useStatus();
   const [period, setPeriod] = usePeriod('outings', 30);
-  const { from, to } = rangeFor(status?.today, Math.max(period, 7));
+  const day = useDay(status?.today);
+  const { from, to } = rangeFor(day.selected, Math.max(period, 7));
   const { data: days = [] } = useDays(from, to);
+  const td = days.find((d) => d.date === day.selected);
+  const { data: nextDays = [] } = useDays(day.selected && !day.isToday ? addDays(day.selected, 1) : undefined, day.selected && !day.isToday ? addDays(day.selected, 1) : undefined);
+  const tdSleep: { start: number; end: number }[] = [];
+  if (td?.wake_hour != null) tdSleep.push({ start: 0, end: td.wake_hour });
+  const nb = nextDays[0]?.bedtime_hour;
+  if (nb != null && nb < 24) tdSleep.push({ start: nb, end: 24 });
   const { data: year = [] } = useDays(rangeFor(status?.today, 182).from, status?.today);
   const known = days.filter((d) => d.outside_min !== null);
   const complete = known.filter((d) => d.date !== status?.today);
@@ -28,8 +35,33 @@ export function OutingsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Sorties" right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <PageHeader kicker="Module" title="Sorties" />
       <SetupHint status={status} need={['presence']} />
+      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+
+      <Panel title={day.isToday ? 'Journée en cours' : 'Ce jour-là'} accent={COLORS.outside}>
+        {td && td.outside_min !== null ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
+              <div><div className="label !text-[9.5px]">Dehors</div><div className="num text-4xl font-semibold" style={{ color: 'var(--outside)' }}>{td.outside_min ? formatDuration(td.outside_min) : '0'}</div></div>
+              <div><div className="label !text-[9.5px]">Sorties</div><div className="num text-lg font-medium">{fmt(td.outings)}</div></div>
+              <div><div className="label !text-[9.5px]">Objectif</div><div className="num text-lg font-medium">{(td.outside_min ?? 0) >= goal ? 'atteint' : `${formatDuration(goal - (td.outside_min ?? 0))} à faire`}</div></div>
+            </div>
+            <div><DayStrip segments={td.segments} sleep={tdSleep} height={18} /><DayStrip segments={[]} height={0} hours /></div>
+            {td.segments.length > 0 && (
+              <ul className="divide-y divide-line-soft text-sm">
+                {td.segments.map((g, i) => (
+                  <li key={i} className="flex items-center gap-3 py-1.5">
+                    <span className="num w-28 text-muted">{formatClock(g.start)} → {formatClock(g.end)}</span>
+                    <span className="flex-1 truncate">{g.zone ?? 'dehors'}</span>
+                    <span className="num text-muted">{formatDuration((g.end - g.start) * 60)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : <Empty>Pas de données de position ce jour-là.</Empty>}
+      </Panel>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Temps dehors / jour" value={formatDuration(avgOf(complete, 'outside_min'))} color={COLORS.outside} sub={`objectif ${formatDuration(goal)}`} />
         <Stat label="Jours sans sortir" value={complete.length ? `${complete.filter((d) => d.outside_min === 0).length}/${complete.length}` : '—'} color={COLORS.outside}
@@ -45,7 +77,7 @@ export function OutingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Panel title="Minutes dehors par jour" accent={COLORS.outside}>
-          <Bars data={days.map((d) => ({ date: d.date, value: d.outside_min }))} color="var(--outside)" goal={goal} format={(v) => formatDuration(v)} height={220} />
+          <Bars data={days.map((d) => ({ date: d.date, value: d.outside_min }))} color="var(--outside)" goal={goal} format={(v) => formatDuration(v)} height={220} selected={day.selected} onPick={day.goTo} />
         </Panel>
         <Panel title="Par jour de la semaine" accent={COLORS.outside}>
           <Bars data={byWeekday.map((v, i) => ({ date: String(i), value: v }))} xLabel={(i) => WD[Number(i)]} tipLabel={(i) => `${WD[Number(i)]} (moyenne)`}

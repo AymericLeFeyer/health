@@ -1,8 +1,8 @@
 // Activité : pas, indice de mouvement, minutes actives, inactivité, profil horaire.
 import { useMemo } from 'react';
 import { useDays, useStatus } from '@/lib/api';
-import { PageHeader, Panel, PeriodPicker, Stat, SetupHint, usePeriod, rangeFor, COLORS } from '@/components/ui';
-import { Bars, Lines } from '@/components/charts';
+import { DayBar, Empty, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePeriod, rangeFor, COLORS } from '@/components/ui';
+import { Bars, Lines, Progress } from '@/components/charts';
 import { fmt, formatDuration } from '@/lib/format';
 import { avgOf, series, streaks } from '@/lib/derive';
 import { rolling } from '@shared/stats';
@@ -10,7 +10,8 @@ import { rolling } from '@shared/stats';
 export function ActivityPage() {
   const { data: status } = useStatus();
   const [period, setPeriod] = usePeriod('activity', 30);
-  const { from, to } = rangeFor(status?.today, period);
+  const day = useDay(status?.today);
+  const { from, to } = rangeFor(day.selected, period);
   const { data: days = [] } = useDays(from, to);
   const ring = days.filter((d) => d.has_ring);
   const goal = status?.profile.steps_goal ?? 7000;
@@ -26,11 +27,39 @@ export function ActivityPage() {
   }, [complete]);
   const dates = days.map((d) => d.date);
   const steps = series(days, 'steps');
+  const td = days.find((d) => d.date === day.selected);
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Activité" right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <PageHeader kicker="Module" title="Activité" />
       <SetupHint status={status} need={['ring']} />
+      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+
+      <Panel title={day.isToday ? 'Journée en cours' : 'Ce jour-là'} accent={COLORS.activity}>
+        {td?.has_ring ? (
+          <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr] [&>*]:min-w-0">
+            <div>
+              <div className="flex items-end gap-2">
+                <span className="num text-4xl font-semibold" style={{ color: 'var(--activity)' }}>{fmt(td.steps)}</span>
+                <span className="pb-1 text-sm text-muted">pas · objectif {fmt(goal)}</span>
+              </div>
+              <Progress value={td.steps ?? null} max={goal} color="var(--activity)" className="mt-2" />
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                <Mini label="Minutes actives" value={fmt(td.active_minutes)} />
+                <Mini label="Inactivité" value={formatDuration(td.inactive_minutes)} />
+                <Mini label="Mouvement" value={fmt(td.movement_index)} />
+              </div>
+            </div>
+            <div>
+              <div className="label mb-1 !text-[9.5px]">Pas par heure</div>
+              {td.steps_hourly ? (
+                <Bars data={td.steps_hourly.map((v, h) => ({ date: String(h), value: v }))} xLabel={(h) => `${h}h`} tipLabel={(h) => `${h}h – ${Number(h) + 1}h`}
+                  color="var(--activity)" height={150} format={(v) => fmt(v)} />
+              ) : <Empty>Pas de détail heure par heure.</Empty>}
+            </div>
+          </div>
+        ) : <Empty>Pas de données de la bague ce jour-là.</Empty>}
+      </Panel>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Moyenne de pas" value={fmt(avgOf(complete, 'steps'))} color={COLORS.activity} sub={`objectif ${fmt(goal)}`} />
         <Stat label="Objectif atteint" value={complete.length ? `${reached}/${complete.length}` : '—'} unit="jours" color={COLORS.activity} sub={`meilleure série : ${streak.best} j`} />
@@ -39,7 +68,7 @@ export function ActivityPage() {
       </div>
 
       <Panel title="Pas par jour" accent={COLORS.activity}>
-        <Bars data={days.map((d) => ({ date: d.date, value: d.steps ?? null }))} color="var(--activity)" goal={goal} format={(v) => fmt(v)} height={220} />
+        <Bars data={days.map((d) => ({ date: d.date, value: d.steps ?? null }))} color="var(--activity)" goal={goal} format={(v) => fmt(v)} height={220} selected={day.selected} onPick={day.goTo} />
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -71,3 +100,7 @@ export function ActivityPage() {
     </div>
   );
 }
+
+const Mini = ({ label, value }: { label: string; value: string }) => (
+  <div><div className="label !text-[9.5px]">{label}</div><div className="num text-lg font-medium">{value}</div></div>
+);

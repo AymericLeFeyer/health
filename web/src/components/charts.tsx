@@ -124,9 +124,11 @@ export function Heatmap({ cells, color, max, format, legend }: {
 }
 
 // ── Barres par jour, avec ligne d'objectif ─────────────────────────────
-export function Bars({ data, color, height = 180, goal, format, goalLabel, xLabel = shortDate, tipLabel = (d: string) => dayLabel(d) }: {
+export function Bars({ data, color, height = 180, goal, format, goalLabel, xLabel = shortDate, tipLabel = (d: string) => dayLabel(d), selected, onPick }: {
   data: { date: string; value: number | null }[]; color: string; height?: number; goal?: number; format: (v: number) => string; goalLabel?: string;
   xLabel?: (key: string) => string; tipLabel?: (key: string) => string;
+  /** Barre mise en évidence (jour choisi) ; un clic sur une barre appelle onPick. */
+  selected?: string; onPick?: (key: string) => void;
 }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<Tip | null>(null);
@@ -154,8 +156,9 @@ export function Bars({ data, color, height = 180, goal, format, goalLabel, xLabe
             const w = Math.max(2, bw * 0.72);
             const reached = goal !== undefined && v !== null && v >= goal;
             return (
-              <g key={d.date} onMouseEnter={() => { setHover(d.date); setTip({ x: padL + i * bw + bw / 2, y: v === null ? y(0) : y(v), content: <><div className="label !text-[9.5px]">{tipLabel(d.date)}</div><div className="num text-text">{v === null ? 'pas de donnée' : format(v)}</div></> }); }}>
-                <rect x={padL + i * bw} y={padT} width={bw} height={ih} fill="transparent" />
+              <g key={d.date} onClick={onPick ? () => onPick(d.date) : undefined} className={onPick ? 'cursor-pointer' : undefined} onMouseEnter={() => { setHover(d.date); setTip({ x: padL + i * bw + bw / 2, y: v === null ? y(0) : y(v), content: <><div className="label !text-[9.5px]">{tipLabel(d.date)}</div><div className="num text-text">{v === null ? 'pas de donnée' : format(v)}</div></> }); }}>
+                <rect x={padL + i * bw} y={padT} width={bw} height={ih} fill={selected === d.date ? 'var(--hud)' : 'transparent'} fillOpacity={selected === d.date ? 0.1 : 0} />
+                {selected === d.date && <rect x={padL + i * bw} y={y(0)} width={bw} height={2} fill="var(--hud)" />}
                 {v !== null && v > 0 && (
                   <path d={roundTop(x, y(v), w, y(0) - y(v), Math.min(3, w / 2))} fill={color} opacity={hover && hover !== d.date ? 0.45 : reached ? 1 : 0.8}
                     style={reached ? { filter: `drop-shadow(0 0 4px ${color})` } : undefined} />

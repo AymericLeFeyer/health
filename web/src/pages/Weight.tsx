@@ -5,9 +5,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { api, useStatus, useWeights } from '@/lib/api';
-import { PageHeader, Panel, Stat, Notice, Empty, COLORS } from '@/components/ui';
+import { DayBar, PageHeader, Panel, PeriodPicker, Stat, Notice, Empty, useDay, usePeriod, rangeFor, COLORS } from '@/components/ui';
 import { Lines } from '@/components/charts';
-import { dayLabel, fmt } from '@/lib/format';
+import { cx, dayLabel, fmt } from '@/lib/format';
 import { bmi, bmiLabel } from '@/lib/derive';
 import { dateRange } from '@shared/time';
 
@@ -19,12 +19,16 @@ export function WeightPage() {
   const [kg, setKg] = useState('');
   const [note, setNote] = useState('');
   const today = status?.today ?? '';
+  const day = useDay(status?.today);
+  const [period, setPeriod] = usePeriod('weight', 90);
+  const range = rangeFor(day.selected, period);
+  const onDay = list.find((w) => w.date === day.selected);
   const height = status?.profile.height_cm;
   const goal = status?.profile.weight_goal_kg;
 
   const refresh = () => ['weights', 'status', 'days'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   const save = useMutation({
-    mutationFn: () => api('/api/weights', 'POST', { date: date || today, kg: Number(kg.replace(',', '.')), note }),
+    mutationFn: () => api('/api/weights', 'POST', { date: date || day.selected || today, kg: Number(kg.replace(',', '.')), note }),
     onSuccess: () => { toast.success('Poids enregistré'); setKg(''); setNote(''); refresh(); },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -34,13 +38,15 @@ export function WeightPage() {
   const first = list[0];
   const b = bmi(last?.kg, height);
   const bl = bmiLabel(b);
-  const dates = list.length ? dateRange(list[0].date, today || list[list.length - 1].date) : [];
+  const inRange = list.filter((w) => range.from && w.date >= range.from && w.date <= range.to!);
+  const dates = range.from && inRange.length ? dateRange(range.from, range.to!) : [];
   const byDate = new Map(list.map((w) => [w.date, w.kg]));
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
 
   return (
     <div className="space-y-4">
       <PageHeader kicker="Module" title="Poids" />
+      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
       {status?.weight.due && <Notice tone="warn">{status.weight.days_since === null ? 'Aucune pesée pour l’instant : commence aujourd’hui.' : `Dernière pesée il y a ${status.weight.days_since} jours.`}</Notice>}
       {!height && <Notice action={<Link to="/reglages" className="btn">Réglages</Link>}>Indique ta taille dans les réglages pour calculer ton IMC.</Notice>}
 
@@ -49,12 +55,13 @@ export function WeightPage() {
           <form onSubmit={submit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1"><span className="label">Date</span>
-                <input type="date" value={date || today} max={today} onChange={(e) => setDate(e.target.value)} className="w-full num" /></label>
+                <input type="date" value={date || day.selected || today} max={today} onChange={(e) => setDate(e.target.value)} className="w-full num" /></label>
               <label className="space-y-1"><span className="label">Poids (kg)</span>
                 <input inputMode="decimal" placeholder="72,4" value={kg} onChange={(e) => setKg(e.target.value)} className="w-full num text-lg" autoFocus /></label>
             </div>
             <label className="block space-y-1"><span className="label">Note (facultatif)</span>
               <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="à jeun, après le sport…" className="w-full" maxLength={200} /></label>
+            {onDay && !date && <p className="text-xs text-muted">Déjà pesé ce jour-là : <span className="num text-text">{fmt(onDay.kg, 1)} kg</span>. Une nouvelle saisie la remplacera.</p>}
             <button className="btn btn-primary w-full" disabled={!kg || save.isPending}>Enregistrer</button>
             <p className="text-xs text-muted">Une pesée par jour : en saisir une autre le même jour la remplace. Idéalement le matin, à jeun, même balance.</p>
           </form>
@@ -68,12 +75,12 @@ export function WeightPage() {
       </div>
 
       <Panel title="Courbe de poids" accent={COLORS.body}>
-        {list.length >= 2 ? (
+        {inRange.length >= 2 ? (
           <Lines dates={dates} height={240} format={(v) => `${fmt(v, 1)}`} series={[
             { key: 'w', label: 'Poids', color: 'var(--body)', values: dates.map((d) => byDate.get(d) ?? null) },
             ...(goal ? [{ key: 'g', label: 'Objectif', color: 'var(--hud)', values: dates.map(() => goal), dashed: true }] : []),
           ]} />
-        ) : <Empty>La courbe apparaîtra à partir de deux pesées.</Empty>}
+        ) : <Empty>{list.length >= 2 ? 'Moins de deux pesées sur cette période : élargis-la.' : 'La courbe apparaîtra à partir de deux pesées.'}</Empty>}
       </Panel>
 
       <Panel title="Historique" accent={COLORS.body}>
@@ -82,7 +89,7 @@ export function WeightPage() {
             <thead><tr className="label text-left"><th className="pb-2 font-normal">Date</th><th className="pb-2 font-normal">Poids</th><th className="pb-2 font-normal">IMC</th><th className="pb-2 font-normal">Note</th><th /></tr></thead>
             <tbody>
               {[...list].reverse().map((w) => (
-                <tr key={w.id} className="border-t border-line-soft">
+                <tr key={w.id} className={cx('border-t border-line-soft', w.date === day.selected && 'bg-hud/10')}>
                   <td className="py-1.5 capitalize text-muted">{dayLabel(w.date)}</td>
                   <td className="num">{fmt(w.kg, 1)} kg</td>
                   <td className="num text-muted">{height ? fmt(bmi(w.kg, height), 1) : '—'}</td>

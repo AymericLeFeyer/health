@@ -1,7 +1,6 @@
 // Sommeil : score, durée et phases, horaires, VFC/FC nocturnes, hypnogramme de la dernière nuit.
-import { useState } from 'react';
 import { useDays, useStatus } from '@/lib/api';
-import { PageHeader, Panel, PeriodPicker, Stat, SetupHint, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
+import { DayBar, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
 import { Lines, useWidth } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { NightVerdict } from '@/components/NightVerdict';
@@ -24,18 +23,20 @@ const STAGE_OF: Record<string, { y: number; color: string; label: string }> = {
 export function SleepPage() {
   const { data: status } = useStatus();
   const [period, setPeriod] = usePeriod('sleep', 30);
-  const { from, to } = rangeFor(status?.today, period);
+  const day = useDay(status?.today);
+  const { from, to } = rangeFor(day.selected, period);
   const { data: days = [] } = useDays(from, to);
   const nights = days.filter((d) => d.sleep_score !== null && d.sleep_score !== undefined);
-  const [sel, setSel] = useState<string | null>(null);
-  const night = nights.find((d) => d.date === sel) ?? nights[nights.length - 1];
+  // la nuit d'un jour est celle qui le précède (coucher la veille, lever ce jour-là)
+  const night = nights.find((d) => d.date === day.selected);
   const dates = days.map((d) => d.date);
   const bt = series(nights, 'bedtime_hour').filter((v): v is number => v !== null);
   const sd = bt.length > 1 ? Math.sqrt(bt.reduce((a, v) => a + (v - bt.reduce((x, y) => x + y, 0) / bt.length) ** 2, 0) / bt.length) * 60 : null;
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Sommeil" right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <PageHeader kicker="Module" title="Sommeil" />
+      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
       <SetupHint status={status} need={['ring']} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Score moyen" value={fmt(avgOf(nights, 'sleep_score'))} unit="/100" color={COLORS.sleep} />
@@ -45,12 +46,8 @@ export function SleepPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <Panel title={night ? `Nuit · ${dayLabel(night.date)}` : 'Nuit'} accent={COLORS.sleep}
-          right={nights.length > 1 && (
-            <select value={night?.date} onChange={(e) => setSel(e.target.value)} className="!py-1 text-xs">
-              {[...nights].reverse().map((n) => <option key={n.date} value={n.date}>{dayLabel(n.date)}</option>)}
-            </select>
-          )}>
+        <Panel title={day.selected ? `Nuit du ${dayLabel(addDays(day.selected, -1), { weekday: 'short', day: 'numeric' })} au ${dayLabel(day.selected, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Nuit'} accent={COLORS.sleep}
+          right={night && <span className="num text-[11px] text-muted">{formatClock(night.bedtime_hour)} → {formatClock(night.wake_hour)}</span>}>
           {night ? (
             <>
               <div className="mb-4 grid grid-cols-3 gap-3 sm:grid-cols-6">
@@ -62,13 +59,13 @@ export function SleepPage() {
               {night.hypnogram?.length ? <Hypnogram night={night} /> : <Empty>Pas d’hypnogramme pour cette nuit.</Empty>}
               <NightVerdict foodDate={addDays(night.date, -1)} className="mt-4" />
             </>
-          ) : <Empty>Aucune nuit enregistrée.</Empty>}
+          ) : <Empty>Pas de nuit enregistrée par la bague pour ce jour-là.</Empty>}
         </Panel>
         <Panel title="Ce que dit la bague" accent={COLORS.sleep}><RingInsights day={night} /></Panel>
       </div>
 
       <Panel title="Phases de sommeil par nuit" accent={COLORS.sleep} right={<div className="flex gap-3 text-[11px] text-muted">{STAGES.map((s) => <span key={s.key} className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm" style={{ background: s.color }} />{s.label}</span>)}</div>}>
-        <StageBars days={days} onPick={setSel} selected={night?.date} />
+        <StageBars days={days} onPick={day.goTo} selected={day.selected} />
       </Panel>
 
       <div className="grid gap-4 lg:grid-cols-2">

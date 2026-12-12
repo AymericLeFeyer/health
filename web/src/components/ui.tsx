@@ -1,9 +1,9 @@
 // Briques d'interface communes : panneau HUD, tuile chiffrée, sélecteur de période, messages.
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import { AlertTriangle, Info, Monitor, Moon, Sun } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router';
+import { AlertTriangle, ChevronLeft, ChevronRight, Info, Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme, type ThemePref } from '@/lib/theme';
-import { cx } from '@/lib/format';
+import { cx, dayLabel, longDate } from '@/lib/format';
 import { addDays } from '@shared/time';
 import type { Status } from '@/lib/api';
 
@@ -79,6 +79,42 @@ export function PeriodPicker({ value, onChange }: { value: number; onChange: (d:
         </button>
       ))}
     </div>
+  );
+}
+
+/** Jour affiché par une page, dans l'URL (?jour=AAAA-MM-JJ) ; aujourd'hui par défaut, jamais dans le futur. */
+export function useDay(today: string | undefined, min?: string) {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('jour');
+  const selected = today && asked && asked < today && (!min || asked >= min) ? asked : today;
+  const goTo = (date: string) => setParams((p) => { const n = new URLSearchParams(p); if (date === today) n.delete('jour'); else n.set('jour', date); return n; }, { replace: true });
+  return { today, selected, isToday: selected === today, goTo };
+}
+
+/** Barre commune : le jour à gauche (chevrons), la période à droite. */
+export function DayBar({ day, right, min }: { day: ReturnType<typeof useDay>; right?: ReactNode; min?: string }) {
+  const { selected, isToday, today, goTo } = day;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className="flex min-w-0 items-center gap-1">
+        <DayStep label="Jour précédent" disabled={!selected || (!!min && selected <= min)} onClick={() => selected && goTo(addDays(selected, -1))}><ChevronLeft size={20} /></DayStep>
+        <h2 className="truncate text-xl font-semibold capitalize md:text-2xl">
+          {selected ? <><span className="sm:hidden">{dayLabel(selected)}</span><span className="hidden sm:inline">{longDate(selected)}</span></> : '…'}
+        </h2>
+        <DayStep label="Jour suivant" disabled={!selected || isToday} onClick={() => selected && goTo(addDays(selected, 1))}><ChevronRight size={20} /></DayStep>
+        {!isToday && <button className="label ml-2 whitespace-nowrap hover:text-hud" onClick={() => today && goTo(today)}>aujourd’hui</button>}
+      </div>
+      {right && <div className="ml-auto flex items-center gap-2">{right}</div>}
+    </div>
+  );
+}
+
+function DayStep({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted transition hover:bg-panel-2 hover:text-hud disabled:pointer-events-none disabled:opacity-25">
+      {children}
+    </button>
   );
 }
 
