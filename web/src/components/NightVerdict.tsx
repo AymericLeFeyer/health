@@ -4,6 +4,7 @@ import { Moon } from 'lucide-react';
 import { useDays, useFood, useStatus } from '@/lib/api';
 import { nightVerdict, type NightVerdict as Verdict } from '@/lib/food';
 import { cx, fmt } from '@/lib/format';
+import type { Tone } from '@/lib/insights';
 import { intakeDay } from '@shared/food';
 import { addDays } from '@shared/time';
 
@@ -11,21 +12,28 @@ const TONE: Record<Verdict['state'], string> = {
   bad: 'var(--bad)', good: 'var(--good)', ok: 'var(--sleep)', pending: 'var(--warn)', unknown: 'var(--faint)',
 };
 
-/** `foodDate` : la journée alimentaire ; la nuit expliquée est celle qui la suit. */
-export function NightVerdict({ foodDate, compact, className, label }: { foodDate?: string; compact?: boolean; className?: string; label?: string }) {
+/** Ton du verdict, ramené à l'échelle des résumés (rouge, jaune, vert). */
+export const VERDICT_TONE: Record<Verdict['state'], Tone> = { bad: 'bad', pending: 'warn', ok: 'ok', good: 'good', unknown: 'none' };
+
+/** `foodDate` : la journée alimentaire ; la nuit jugée est celle qui la suit. */
+export function useNightVerdict(foodDate?: string) {
   const { data: status } = useStatus();
   const nightDate = foodDate ? addDays(foodDate, 1) : undefined;
   const { data: food } = useFood(foodDate, foodDate);
   const { data: history } = useDays(foodDate ? addDays(foodDate, -60) : undefined, nightDate);
 
-  const v = useMemo(() => {
+  return useMemo(() => {
     if (!foodDate || !nightDate || !status || !food || !history) return null;
     const intakes = food.intakes.map((i) => ({ ...i, ...intakeDay(i, addDays) })).filter((i) => i.date === foodDate)
       .map((i) => ({ ...i, date: foodDate }));
     return nightVerdict({ foodDate, nightDate, today: status.today, intakes, history, hasMeals: food.meals.some((m) => m.date === foodDate),
       goals: { steps: status.profile.steps_goal, outside: status.profile.outside_goal_min } });
   }, [foodDate, nightDate, status, food, history]);
+}
 
+/** `foodDate` : la journée alimentaire ; la nuit expliquée est celle qui la suit. */
+export function NightVerdict({ foodDate, compact, className, label }: { foodDate?: string; compact?: boolean; className?: string; label?: string }) {
+  const v = useNightVerdict(foodDate);
   if (!v) return null;
   const tone = TONE[v.state];
   const shown = compact ? v.suspects.slice(0, 2) : v.suspects;

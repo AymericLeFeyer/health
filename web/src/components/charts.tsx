@@ -361,3 +361,19 @@ function roundTop(x: number, y: number, w: number, h: number, r: number) {
   r = Math.min(r, h);
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
+
+/** Pas par heure, en petits bâtons sous le compteur. */
+export function HourBars({ values }: { values: number[] }) {
+  const max = Math.max(250, ...values);
+  return (
+    <div className="mt-3">
+      <div className="flex h-10 items-end gap-[2px]" role="img" aria-label="Pas par heure">
+        {values.map((v, h) => (
+          <div key={h} title={`${h}h : ${v} pas`} className="flex-1 rounded-t-[2px]"
+            style={{ height: `${Math.max(v ? 6 : 2, (v / max) * 100)}%`, background: v ? 'var(--activity)' : 'var(--line-soft)', opacity: v ? 0.85 : 1 }} />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[9.5px] text-faint num"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+    </div>
+  );
+}

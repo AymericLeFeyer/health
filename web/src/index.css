@@ -141,8 +141,53 @@
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 .pulse { animation: pulse-dot 1.6s ease-in-out infinite; }
 
+/* fenêtre « HUD » : coins coupés, crochets, balayage, ouverture façon projection */
+.hud-pop {
+  --c: var(--hud);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--c) 10%, transparent), transparent 45%),
+    color-mix(in srgb, var(--overlay) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 8%, transparent), 0 20px 50px -20px var(--shadow), inset 0 0 40px -20px var(--c);
+  backdrop-filter: blur(10px);
+  animation: hud-open .22s cubic-bezier(.2, .9, .3, 1.2) both;
+  transform-origin: var(--origin, top left);
+}
+.hud-pop::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--c) 6%, transparent) 0 1px, transparent 1px 4px);
+  mask-image: linear-gradient(to bottom, black, transparent 70%);
+}
+.hud-pop::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 40%; top: -40%; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--c) 14%, transparent), transparent);
+  animation: hud-sweep 2.8s linear infinite;
+}
+.hud-corner { position: absolute; width: 9px; height: 9px; border-color: var(--c); pointer-events: none; }
+@keyframes hud-open { from { opacity: 0; transform: scale(.94, .6); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes hud-sweep { to { top: 100%; } }
+
+/* étiquettes du scan corporel */
+.hud-tag {
+  --c: var(--hud);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line));
+  background: color-mix(in srgb, var(--overlay) 72%, transparent);
+  backdrop-filter: blur(4px);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.hud-tag[data-on='true'] {
+  border-color: var(--c);
+  box-shadow: 0 0 18px -4px var(--c), inset 0 0 12px -6px var(--c);
+}
+@keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
+.ping { animation: ping 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes dash { to { stroke-dashoffset: -16; } }
+.dash { animation: dash 1s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .scanline, .pulse { animation: none; }
+  .scanline, .pulse, .ping, .dash, .hud-pop::after { animation: none; }
+  .hud-pop { animation: none; }
 }
 
 /* contenu Markdown des analyses */

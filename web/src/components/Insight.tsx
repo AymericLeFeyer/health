@@ -9,8 +9,8 @@ import { intakeDay } from '@shared/food';
 import { addDays } from '@shared/time';
 import type { Day } from '@shared/metrics';
 
-const TONE: Record<Tone, string> = { good: 'var(--good)', ok: 'var(--hud)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--faint)' };
-const ICON = { activity: Activity, outings: Trees, recovery: HeartPulse, food: Utensils, weight: Scale } as Record<string, typeof Activity>;
+export const TONE: Record<Tone, string> = { good: 'var(--good)', ok: 'var(--hud)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--faint)' };
+export const ICON = { activity: Activity, outings: Trees, recovery: HeartPulse, food: Utensils, weight: Scale } as Record<string, typeof Activity>;
 
 export function InsightCard({ insight, compact, className }: { insight: Insight; compact?: boolean; className?: string }) {
   const tone = TONE[insight.tone];
@@ -37,44 +37,47 @@ function useHistory(date: string | undefined) {
   return days;
 }
 
-export function ActivityInsight({ date, compact }: { date?: string; compact?: boolean }) {
+export function useActivityInsight(date?: string) {
   const { data: status } = useStatus();
   const days = useHistory(date);
-  const i = useMemo(() => (status && days ? activityInsight(days.find((d) => d.date === date), days, status.profile.steps_goal || 7000, status.today) : null), [status, days, date]);
-  return i ? <InsightCard insight={i} compact={compact} /> : null;
+  return useMemo(() => (status && days ? activityInsight(days.find((d) => d.date === date), days, status.profile.steps_goal || 7000, status.today) : null), [status, days, date]);
 }
 
-export function OutingsInsight({ date, compact }: { date?: string; compact?: boolean }) {
+export function useOutingsInsight(date?: string) {
   const { data: status } = useStatus();
   const days = useHistory(date);
-  const i = useMemo(() => (status && days ? outingsInsight(days.find((d) => d.date === date), days, status.profile.outside_goal_min || 60, status.today) : null), [status, days, date]);
-  return i ? <InsightCard insight={i} compact={compact} /> : null;
+  return useMemo(() => (status && days ? outingsInsight(days.find((d) => d.date === date), days, status.profile.outside_goal_min || 60, status.today) : null), [status, days, date]);
 }
 
-export function RecoveryInsight({ date, compact }: { date?: string; compact?: boolean }) {
+export function useRecoveryInsight(date?: string) {
   const days = useHistory(date);
-  const i = useMemo(() => (days ? recoveryInsight(days.find((d) => d.date === date), days) : null), [days, date]);
-  return i ? <InsightCard insight={i} compact={compact} /> : null;
+  return useMemo(() => (days ? recoveryInsight(days.find((d) => d.date === date), days) : null), [days, date]);
 }
 
-export function FoodInsight({ date, compact }: { date?: string; compact?: boolean }) {
+export function useFoodInsight(date?: string) {
   const { data: status } = useStatus();
   const days = useHistory(date);
   const { data: food } = useFood(date, date);
-  const i = useMemo(() => {
+  return useMemo(() => {
     if (!status || !days || !food || !date) return null;
     const intakes = food.intakes.map((x) => ({ ...x, ...intakeDay(x, addDays) })).filter((x) => x.date === date);
     return foodInsight(days.find((d) => d.date === date), status.profile.kcal_goal, status.today, intakes, usualBedtime(days as Day[]));
   }, [status, days, food, date]);
-  return i ? <InsightCard insight={i} compact={compact} /> : null;
 }
 
-export function WeightInsight({ date, compact }: { date?: string; compact?: boolean }) {
+export function useWeightInsight(date?: string) {
   const { data: status } = useStatus();
   const { data: list } = useWeights();
-  const i = useMemo(() => (list && date ? weightInsight(list, date, status?.profile.weight_goal_kg) : null), [list, date, status]);
-  return i ? <InsightCard insight={i} compact={compact} /> : null;
+  return useMemo(() => (list && date ? weightInsight(list, date, status?.profile.weight_goal_kg) : null), [list, date, status]);
 }
+
+type Props = { date?: string; compact?: boolean };
+const card = (i: Insight | null, compact?: boolean) => (i ? <InsightCard insight={i} compact={compact} /> : null);
+export const ActivityInsight = ({ date, compact }: Props) => card(useActivityInsight(date), compact);
+export const OutingsInsight = ({ date, compact }: Props) => card(useOutingsInsight(date), compact);
+export const RecoveryInsight = ({ date, compact }: Props) => card(useRecoveryInsight(date), compact);
+export const FoodInsight = ({ date, compact }: Props) => card(useFoodInsight(date), compact);
+export const WeightInsight = ({ date, compact }: Props) => card(useWeightInsight(date), compact);
 
 /** Récap du Contrôle : la nuit, puis chaque module en une phrase. */
 export function DayRecap({ date }: { date?: string }) {

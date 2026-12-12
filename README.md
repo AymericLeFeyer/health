@@ -10,9 +10,9 @@ Tableau de bord personnel pour se rendre compte de son (manque de) mouvement :
 - **Corrélations** entre toutes les mesures (Pearson), avec décalage « activité du jour → nuit suivante ».
 - **Analyses Claude** avec un prompt système réglable ; les chiffres envoyés sont consultables avant l'envoi.
 
-- **Résumés** en une phrase : récap « En bref » en haut du Contrôle (nuit, récupération, activité, sorties, alimentation), et le résumé détaillé de chaque module sous son sélecteur de jour, comparé à tes habitudes et à l’effet observé sur tes nuits suivantes.
+- **Résumés** en une phrase : récap « En bref » du Contrôle en pastilles rouge / jaune / vert (nuit, récupération, activité, sorties, alimentation) qui s’ouvrent au clic, et le résumé détaillé de chaque module sous son sélecteur de jour, comparé à tes habitudes et à l’effet observé sur tes nuits suivantes.
 
-Interface façon salle de contrôle (silhouette 3D holographique en three.js), pensée pour ordinateur et téléphone.
+Interface façon salle de contrôle, pensée pour ordinateur et téléphone. Au centre, un scan corporel 3D holographique (three.js) : chaque partie du corps porte ses données (tête = sommeil, cœur, ventre = alimentation, bague au doigt, jambes = mouvement, pieds = pas et sorties, socle = balance) ; survoler ou toucher une zone ouvre son détail.
 
 ## Lancer en local
 
