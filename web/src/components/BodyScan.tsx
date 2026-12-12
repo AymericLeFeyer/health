@@ -124,7 +124,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           {activity && <InsightCard insight={activity} />}
         </> },
       { key: 'outside', label: 'Dehors', icon: Trees, color: 'var(--outside)', side: 'right', top: 64, anchor: { at: [0.11, 0.06, 0.14] }, parts: ['feet'],
-        value: num(td?.outside_min, ' min'), sub: td?.outings != null ? `${td.outings} sortie${td.outings > 1 ? 's' : ''}` : undefined,
+        value: formatDuration(td?.outside_min), sub: td?.outings != null ? `${td.outings} sortie${td.outings > 1 ? 's' : ''}` : undefined,
         tone: fromInsight(outings), link: date && !isToday ? `/sorties?jour=${date}` : '/sorties',
         body: <>
           <div className="mb-3"><DayStrip segments={td?.segments ?? []} sleep={sleepSeg} hours /></div>
