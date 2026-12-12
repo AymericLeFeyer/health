@@ -2,6 +2,7 @@
 import type { Day } from '@shared/metrics';
 import { CAFFEINE_CUTOFF, DEFAULT_BEDTIME, INTAKE_KIND, LATE_HOUR, caffeineAt, nextNightSplit, type Intake } from '@shared/food';
 import { formatClock } from '@shared/metrics';
+import { addDays } from '@shared/time';
 import { mean, numbers } from '@shared/stats';
 
 export interface Effect {
@@ -50,6 +51,10 @@ export interface Suspect {
   /** Pour la phrase : « du Holy Energy pris à 17:30 » */
   cause: string;
   weight: number;
+  /** Pour comparer avec tes autres nuits : la veille `prev` (et la nuit `night`) présente-t-elle ce facteur ? */
+  test?: (prev: Day, night: Day) => boolean | null;
+  /** « de la caféine après 14 h » */
+  what?: string;
 }
 
 export interface NightVerdict {
@@ -82,6 +87,8 @@ export function nightVerdict(opts: {
   intakes: (Intake & { hour: number })[];
   history: Day[];
   hasMeals: boolean;
+  /** Objectifs pas / minutes dehors, pour repérer une journée sans bouger ou sans sortir. */
+  goals?: { steps?: number | null; outside?: number | null };
 }): NightVerdict {
   const { foodDate, nightDate, today, intakes, history } = opts;
   const night = history.find((d) => d.date === nightDate);
@@ -95,20 +102,38 @@ export function nightVerdict(opts: {
 
   const suspects: Suspect[] = [];
   const caffeineAtBed = Math.round(caffeineAt(intakes, bedtime));
+  const lateCaf = (d: Day) => flag(d.caffeine_late_mg);
+  const lateSnack = (d: Day) => flag(d.kcal_late);
   for (const i of intakes) {
     const k = INTAKE_KIND[i.kind];
     if (!k || i.hour > bedtime) continue;
     if (i.caffeine > 0 && i.hour >= CAFFEINE_CUTOFF) {
       const left = Math.round(caffeineAt([i], bedtime));
-      if (left >= 15) suspects.push({ key: `c${i.id}`, title: `${k.label} à ${i.time}`, detail: `~${left} mg de caféine encore actifs au coucher (${formatClock(bedtime)})`, cause: `${k.of} pris à ${i.time}`, weight: left });
+      if (left >= 15) suspects.push({ key: `c${i.id}`, title: `${k.label} à ${i.time}`, detail: `~${left} mg de caféine encore actifs au coucher (${formatClock(bedtime)})`, cause: `${k.of} pris à ${i.time}`, weight: left, test: lateCaf, what: 'de la caféine après 14 h' });
     } else if (i.hour >= LATE_HOUR && i.kcal >= 100) {
-      suspects.push({ key: `s${i.id}`, title: `${k.label} à ${i.time}`, detail: `${i.kcal} kcal tard le soir, la digestion peut gêner l’endormissement`, cause: `${k.of} pris à ${i.time}`, weight: i.kcal / 8 });
+      suspects.push({ key: `s${i.id}`, title: `${k.label} à ${i.time}`, detail: `${i.kcal} kcal tard le soir, la digestion peut gêner l’endormissement`, cause: `${k.of} pris à ${i.time}`, weight: i.kcal / 8, test: lateSnack, what: 'un grignotage après 21 h' });
     }
   }
   const dinners = numbers(before.filter((d) => d.date !== foodDate).map((d) => d.dinner_kcal));
   const usualDinner = dinners.length >= 5 ? median(dinners) : null;
   if (fd?.dinner_kcal != null && usualDinner && fd.dinner_kcal > usualDinner * 1.25) {
-    suspects.push({ key: 'dinner', title: 'Dîner copieux', detail: `${Math.round(fd.dinner_kcal)} kcal, contre ~${Math.round(usualDinner)} d’habitude`, cause: 'du dîner copieux', weight: (fd.dinner_kcal - usualDinner) / 10 });
+    suspects.push({ key: 'dinner', title: 'Dîner copieux', detail: `${Math.round(fd.dinner_kcal)} kcal, contre ~${Math.round(usualDinner)} d’habitude`, cause: 'du dîner copieux', weight: (fd.dinner_kcal - usualDinner) / 10,
+      test: (d) => (d.dinner_kcal == null ? null : d.dinner_kcal > usualDinner * 1.25), what: 'un dîner copieux' });
+  }
+  // hors alimentation : coucher tardif, journée sans bouger, journée sans sortir
+  if (bedtimeMeasured && usualBed !== null && bedtime - usualBed >= 0.75) {
+    const late = Math.round((bedtime - usualBed) * 60);
+    suspects.push({ key: 'bed', title: `Couché à ${formatClock(bedtime)}`, detail: `${late >= 90 ? `${Math.round(late / 30) / 2} h` : `${late} min`} plus tard que d’habitude (${formatClock(usualBed)})`, cause: 'du coucher tardif', weight: late / 2,
+      test: (_p, n) => (n.bedtime_hour == null ? null : n.bedtime_hour - usualBed >= 0.75), what: 'un coucher tardif' });
+  }
+  const stepGoal = opts.goals?.steps ?? 7000;
+  if (fd?.steps != null && fd.date < today && fd.steps < stepGoal * 0.4) {
+    suspects.push({ key: 'calm', title: 'Journée très calme', detail: `${Math.round(fd.steps).toLocaleString('fr-FR')} pas la veille, objectif ${stepGoal.toLocaleString('fr-FR')}`, cause: 'du manque d’activité dans la journée', weight: 25,
+      test: (d) => (d.steps == null ? null : d.steps < stepGoal * 0.4), what: 'une journée à moins de 40 % de l’objectif de pas' });
+  }
+  if (fd?.outside_min === 0 && fd.date < today) {
+    suspects.push({ key: 'inside', title: 'Pas sorti de la journée', detail: 'pas de lumière du jour pour caler l’horloge interne', cause: 'de la journée sans sortir', weight: 20,
+      test: (d) => (d.outside_min == null ? null : d.outside_min === 0), what: 'une journée sans sortir' });
   }
   suspects.sort((a, b) => b.weight - a.weight);
 
@@ -118,23 +143,33 @@ export function nightVerdict(opts: {
   const logged = intakes.length > 0 || opts.hasMeals;
   const top = suspects.slice(0, 2).map((s) => s.cause);
   const causes = joinFr(top);
-  const despite = joinFr(top.map((c) => c.replace(/^du /, 'le ').replace(/^de l’/, 'l’')));
+  const despite = joinFr(top.map((c) => c.replace(/^du /, 'le ').replace(/^de la /, 'la ').replace(/^de l’/, 'l’')));
   const headline = {
-    bad: suspects.length ? `Nuit moins bonne que d’habitude, probablement à cause ${causes}.` : logged ? 'Nuit moins bonne que d’habitude, mais rien de noté dans la journée ne l’explique.' : 'Nuit moins bonne que d’habitude. Rien n’est noté ce jour-là pour chercher une cause.',
+    bad: suspects.length ? `Nuit moins bonne que d’habitude, probablement à cause ${causes}.` : logged ? 'Nuit moins bonne que d’habitude, mais rien dans la journée ne l’explique clairement.' : 'Nuit moins bonne que d’habitude. Rien n’est noté ce jour-là pour chercher une cause.',
     ok: suspects.length ? `Nuit dans la moyenne malgré ${despite}.` : 'Nuit dans la moyenne.',
     good: suspects.length ? `Bonne nuit, malgré ${despite}.` : 'Bonne nuit.',
     pending: suspects.length ? `À surveiller cette nuit : ${caffeineAtBed >= 15 ? `~${caffeineAtBed} mg de caféine encore actifs vers ${formatClock(bedtime)}` : suspects[0].title.toLowerCase()}.` : 'Rien de noté qui devrait gêner la nuit à venir.',
     unknown: 'Pas de mesure de sommeil pour cette nuit.',
   }[state];
 
+  // ce que disent tes autres nuits, pour le premier suspect qui a assez de recul
   let evidence: string | null = null;
-  const caf = suspects.some((s) => s.key.startsWith('c'));
-  const eff = sleepEffects(history.filter((d) => d.date <= nightDate), 'sleep_score').find((e) => e.key === (caf ? 'caffeine_late' : suspects.some((s) => s.key.startsWith('s')) ? 'late_snack' : 'big_dinner'));
-  if (suspects.length && eff?.delta != null) {
-    const d = Math.round(eff.delta);
-    const what = caf ? 'de la caféine après 14 h' : eff.key === 'late_snack' ? 'un grignotage après 21 h' : 'un dîner copieux';
-    evidence = d < 0 ? `Chez toi, le score perd ${-d} point${-d > 1 ? 's' : ''} en moyenne après ${what} (${eff.withN} nuits avec, ${eff.withoutN} sans).`
-      : `Sur tes autres nuits, ${what} ne fait pas baisser le score (${d >= 0 ? '+' : ''}${d}, ${eff.withN} nuits avec) : la cause est peut-être ailleurs.`;
+  const past = history.filter((d) => d.date < nightDate);
+  for (const sp of suspects) {
+    if (!sp.test) continue;
+    const w: number[] = [], wo: number[] = [];
+    for (let i = 0; i < past.length - 1; i++) {
+      const n = past[i + 1];
+      if (n.date !== addDays(past[i].date, 1) || typeof n.sleep_score !== 'number') continue;
+      const t = sp.test(past[i], n);
+      if (t !== null) (t ? w : wo).push(n.sleep_score);
+    }
+    const mw = mean(w), mwo = mean(wo);
+    if (w.length < 2 || wo.length < 2 || mw === null || mwo === null) continue;
+    const d = Math.round(mw - mwo);
+    evidence = d < 0 ? `Chez toi, le score perd ${-d} point${-d > 1 ? 's' : ''} en moyenne après ${sp.what} (${w.length} nuits avec, ${wo.length} sans).`
+      : `Sur tes autres nuits, ${sp.what} ne fait pas baisser le score (${d > 0 ? '+' : ''}${d}, ${w.length} nuits avec) : la cause est peut-être ailleurs.`;
+    break;
   }
   return { state, score, usual, delta, bedtime, bedtimeMeasured, caffeineAtBed, suspects, headline, evidence, logged };
 }

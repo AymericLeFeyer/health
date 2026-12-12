@@ -7,6 +7,7 @@ import { dayLabel, fmt, formatClock, formatDuration } from '@/lib/format';
 import { avgOf, streaks } from '@/lib/derive';
 import { addDays, weekday } from '@shared/time';
 import { mean } from '@shared/stats';
+import { OutingsInsight } from '@/components/Insight';
 
 const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
@@ -38,6 +39,7 @@ export function OutingsPage() {
       <PageHeader kicker="Module" title="Sorties" />
       <SetupHint status={status} need={['presence']} />
       <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <OutingsInsight date={day.selected} />
 
       <Panel title={day.isToday ? 'Journée en cours' : 'Ce jour-là'} accent={COLORS.outside}>
         {td && td.outside_min !== null ? (

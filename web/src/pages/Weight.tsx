@@ -10,6 +10,7 @@ import { Lines } from '@/components/charts';
 import { cx, dayLabel, fmt } from '@/lib/format';
 import { bmi, bmiLabel } from '@/lib/derive';
 import { dateRange } from '@shared/time';
+import { WeightInsight } from '@/components/Insight';
 
 export function WeightPage() {
   const qc = useQueryClient();
@@ -47,6 +48,7 @@ export function WeightPage() {
     <div className="space-y-4">
       <PageHeader kicker="Module" title="Poids" />
       <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <WeightInsight date={day.selected} />
       {status?.weight.due && <Notice tone="warn">{status.weight.days_since === null ? 'Aucune pesée pour l’instant : commence aujourd’hui.' : `Dernière pesée il y a ${status.weight.days_since} jours.`}</Notice>}
       {!height && <Notice action={<Link to="/reglages" className="btn">Réglages</Link>}>Indique ta taille dans les réglages pour calculer ton IMC.</Notice>}
 

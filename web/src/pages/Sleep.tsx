@@ -4,6 +4,7 @@ import { DayBar, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePe
 import { Lines, useWidth } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { NightVerdict } from '@/components/NightVerdict';
+import { RecoveryInsight } from '@/components/Insight';
 import { addDays } from '@shared/time';
 import { dayLabel, fmt, formatClock, formatDuration, cx } from '@/lib/format';
 import { avgOf, series } from '@/lib/derive';
@@ -37,6 +38,10 @@ export function SleepPage() {
     <div className="space-y-4">
       <PageHeader kicker="Module" title="Sommeil" />
       <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <div className="grid gap-2 md:grid-cols-2 [&>*]:min-w-0">
+        <NightVerdict foodDate={day.selected ? addDays(day.selected, -1) : undefined} label="La nuit" />
+        <RecoveryInsight date={day.selected} />
+      </div>
       <SetupHint status={status} need={['ring']} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Score moyen" value={fmt(avgOf(nights, 'sleep_score'))} unit="/100" color={COLORS.sleep} />
@@ -57,7 +62,6 @@ export function SleepPage() {
                 ].map(([l, v]) => <div key={l}><div className="label !text-[9.5px]">{l}</div><div className="num text-lg">{v}</div></div>)}
               </div>
               {night.hypnogram?.length ? <Hypnogram night={night} /> : <Empty>Pas d’hypnogramme pour cette nuit.</Empty>}
-              <NightVerdict foodDate={addDays(night.date, -1)} className="mt-4" />
             </>
           ) : <Empty>Pas de nuit enregistrée par la bague pour ce jour-là.</Empty>}
         </Panel>

@@ -6,6 +6,7 @@ import { Bars, Lines, Progress } from '@/components/charts';
 import { fmt, formatDuration } from '@/lib/format';
 import { avgOf, series, streaks } from '@/lib/derive';
 import { rolling } from '@shared/stats';
+import { ActivityInsight } from '@/components/Insight';
 
 export function ActivityPage() {
   const { data: status } = useStatus();
@@ -34,6 +35,7 @@ export function ActivityPage() {
       <PageHeader kicker="Module" title="Activité" />
       <SetupHint status={status} need={['ring']} />
       <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <ActivityInsight date={day.selected} />
 
       <Panel title={day.isToday ? 'Journée en cours' : 'Ce jour-là'} accent={COLORS.activity}>
         {td?.has_ring ? (

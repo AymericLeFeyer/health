@@ -9,6 +9,7 @@ import { COLORS, DayBar, Empty, Notice, PageHeader, Panel, PeriodPicker, rangeFo
 import { Bars, Progress } from '@/components/charts';
 import { FoodEffects } from '@/components/FoodEffects';
 import { NightVerdict } from '@/components/NightVerdict';
+import { FoodInsight } from '@/components/Insight';
 import { nowTime, sleepEffects } from '@/lib/food';
 import { ago, cx, fmt, longDate } from '@/lib/format';
 import { addDays } from '@shared/time';
@@ -84,9 +85,9 @@ export function FoodPage() {
 
       <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
 
-      <div>
-        <div className="label mb-1.5">{isToday ? 'La nuit à venir' : 'La nuit suivante'}</div>
-        <NightVerdict foodDate={selected} />
+      <div className="grid gap-2 md:grid-cols-2 [&>*]:min-w-0">
+        <FoodInsight date={selected} />
+        <NightVerdict foodDate={selected} label={isToday ? 'La nuit à venir' : 'La nuit suivante'} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">

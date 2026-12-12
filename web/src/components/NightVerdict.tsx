@@ -12,7 +12,7 @@ const TONE: Record<Verdict['state'], string> = {
 };
 
 /** `foodDate` : la journée alimentaire ; la nuit expliquée est celle qui la suit. */
-export function NightVerdict({ foodDate, compact, className }: { foodDate?: string; compact?: boolean; className?: string }) {
+export function NightVerdict({ foodDate, compact, className, label }: { foodDate?: string; compact?: boolean; className?: string; label?: string }) {
   const { data: status } = useStatus();
   const nightDate = foodDate ? addDays(foodDate, 1) : undefined;
   const { data: food } = useFood(foodDate, foodDate);
@@ -22,7 +22,8 @@ export function NightVerdict({ foodDate, compact, className }: { foodDate?: stri
     if (!foodDate || !nightDate || !status || !food || !history) return null;
     const intakes = food.intakes.map((i) => ({ ...i, ...intakeDay(i, addDays) })).filter((i) => i.date === foodDate)
       .map((i) => ({ ...i, date: foodDate }));
-    return nightVerdict({ foodDate, nightDate, today: status.today, intakes, history, hasMeals: food.meals.some((m) => m.date === foodDate) });
+    return nightVerdict({ foodDate, nightDate, today: status.today, intakes, history, hasMeals: food.meals.some((m) => m.date === foodDate),
+      goals: { steps: status.profile.steps_goal, outside: status.profile.outside_goal_min } });
   }, [foodDate, nightDate, status, food, history]);
 
   if (!v) return null;
@@ -33,11 +34,12 @@ export function NightVerdict({ foodDate, compact, className }: { foodDate?: stri
       <div className="flex items-start gap-2.5">
         <Moon size={16} className="mt-0.5 shrink-0" style={{ color: tone }} />
         <div className="min-w-0 flex-1">
+          {label && <div className="label mb-0.5 !text-[9.5px]">{label}</div>}
           <p className={cx('font-medium leading-snug', compact ? 'text-[13px]' : 'text-sm')}>{v.headline}</p>
           {v.score !== null && (
             <p className="num mt-0.5 text-[11.5px] text-muted">
               Score {fmt(v.score)}
-              {v.usual !== null && <> · d’habitude {fmt(v.usual)}{v.delta !== null && v.delta !== 0 && <span style={{ color: tone }}> ({v.delta > 0 ? '+' : ''}{fmt(v.delta)})</span>}</>}
+              {v.usual !== null && <> · d’habitude {fmt(v.usual)}{v.delta !== null && v.delta !== 0 && <span style={{ color: tone }}> ({v.delta > 0 ? '+' : '−'}{fmt(Math.abs(v.delta))})</span>}</>}
             </p>
           )}
           {shown.length > 0 && (
