@@ -20,6 +20,8 @@ export interface IntakeKind {
   /** Libellé de chaque taille (ex. « 25 cl »). */
   sizeLabels: Record<PortionSize, string>;
   soda?: boolean;
+  /** Pour une phrase : « à cause du Holy Energy ». */
+  of: string;
 }
 
 const SNACK_SIZES = { small: 0.5, normal: 1, large: 1.75 };
@@ -28,15 +30,18 @@ const CAN_SIZES = { small: 0.75, normal: 1, large: 1.5 };
 const CAN_LABELS = { small: '25 cl', normal: '33 cl', large: '50 cl' };
 const DOSE_SIZES = { small: 0.5, normal: 1, large: 2 };
 const DOSE_LABELS = { small: '½ dose', normal: '1 dose', large: '2 doses' };
+const CUP_SIZES = { small: 0.8, normal: 1, large: 1.6 };
+const CUP_LABELS = { small: 'Expresso', normal: 'Tasse', large: 'Mug' };
 
 export const INTAKE_KINDS: IntakeKind[] = [
-  { key: 'sweet', label: 'Encas sucré', group: 'snack', kcal: 200, caffeine: 0, sizes: SNACK_SIZES, sizeLabels: SNACK_LABELS },
-  { key: 'salty', label: 'Encas salé', group: 'snack', kcal: 230, caffeine: 0, sizes: SNACK_SIZES, sizeLabels: SNACK_LABELS },
-  { key: 'holy_energy', label: 'Holy Energy', group: 'drink', kcal: 20, caffeine: 100, sizes: DOSE_SIZES, sizeLabels: DOSE_LABELS },
-  { key: 'holy_hydration', label: 'Holy Hydration', group: 'drink', kcal: 15, caffeine: 0, sizes: DOSE_SIZES, sizeLabels: DOSE_LABELS },
-  { key: 'cola', label: 'Cola', group: 'drink', kcal: 140, caffeine: 32, sizes: CAN_SIZES, sizeLabels: CAN_LABELS, soda: true },
-  { key: 'cola_zero', label: 'Cola zéro', group: 'drink', kcal: 1, caffeine: 34, sizes: CAN_SIZES, sizeLabels: CAN_LABELS, soda: true },
-  { key: 'soda', label: 'Soda sucré', group: 'drink', kcal: 140, caffeine: 0, sizes: CAN_SIZES, sizeLabels: CAN_LABELS, soda: true },
+  { key: 'sweet', label: 'Encas sucré', of: 'de l’encas sucré', group: 'snack', kcal: 200, caffeine: 0, sizes: SNACK_SIZES, sizeLabels: SNACK_LABELS },
+  { key: 'salty', label: 'Encas salé', of: 'de l’encas salé', group: 'snack', kcal: 230, caffeine: 0, sizes: SNACK_SIZES, sizeLabels: SNACK_LABELS },
+  { key: 'holy_energy', label: 'Holy Energy', of: 'du Holy Energy', group: 'drink', kcal: 20, caffeine: 100, sizes: DOSE_SIZES, sizeLabels: DOSE_LABELS },
+  { key: 'coffee', label: 'Café', of: 'du café', group: 'drink', kcal: 2, caffeine: 80, sizes: CUP_SIZES, sizeLabels: CUP_LABELS },
+  { key: 'holy_hydration', label: 'Holy Hydration', of: 'du Holy Hydration', group: 'drink', kcal: 15, caffeine: 0, sizes: DOSE_SIZES, sizeLabels: DOSE_LABELS },
+  { key: 'cola', label: 'Cola', of: 'du cola', group: 'drink', kcal: 140, caffeine: 32, sizes: CAN_SIZES, sizeLabels: CAN_LABELS, soda: true },
+  { key: 'cola_zero', label: 'Cola zéro', of: 'du cola zéro', group: 'drink', kcal: 1, caffeine: 34, sizes: CAN_SIZES, sizeLabels: CAN_LABELS, soda: true },
+  { key: 'soda', label: 'Soda sucré', of: 'du soda', group: 'drink', kcal: 140, caffeine: 0, sizes: CAN_SIZES, sizeLabels: CAN_LABELS, soda: true },
 ];
 export const INTAKE_KIND = Object.fromEntries(INTAKE_KINDS.map((k) => [k.key, k])) as Record<string, IntakeKind>;
 
@@ -131,6 +136,16 @@ export interface FoodDay {
 
 export const LATE_HOUR = 21; // grignotage « tardif » à partir de 21 h
 export const CAFFEINE_CUTOFF = 14; // caféine « tardive » à partir de 14 h
+/** Demi-vie de la caféine chez l'adulte : 4 à 6 h, on prend 5 h. */
+export const CAFFEINE_HALF_LIFE = 5;
+/** Coucher supposé quand la bague ne l'a pas (encore) mesuré. */
+export const DEFAULT_BEDTIME = 23;
+
+/** Caféine encore présente à l'heure `at` (même échelle que `hour` : 24.5 = 0h30), en mg. */
+export function caffeineAt(doses: { hour: number; caffeine: number }[], at: number): number {
+  return doses.reduce((a, d) => a + (d.caffeine > 0 && d.hour <= at ? d.caffeine * 0.5 ** ((at - d.hour) / CAFFEINE_HALF_LIFE) : 0), 0);
+}
+
 /** Une prise avant 5 h compte pour la veille (on n'est pas encore couché). */
 export const DAY_ROLLOVER = 5;
 

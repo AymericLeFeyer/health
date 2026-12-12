@@ -138,7 +138,7 @@ test('présence : un relevé hors zone mais tout près de la maison compte comme
 });
 
 // ── Alimentation ──────────────────────────────────────────
-import { estimateIntake, foodDay, intakeDay, kcalFromTags, nextNightSplit, portionFromText, setPortionInText, type Intake, type Meal } from '../shared/food.ts';
+import { caffeineAt, estimateIntake, foodDay, intakeDay, kcalFromTags, nextNightSplit, portionFromText, setPortionInText, type Intake, type Meal } from '../shared/food.ts';
 
 test('note Bonap : lecture et écriture de la taille de portion sans toucher au reste', () => {
   assert.equal(portionFromText('[s:4][c:dessert][p:large][g:Marc]à réchauffer'), 'large');
@@ -182,4 +182,11 @@ test('alimentation : comparaison avec la nuit suivante', () => {
   ];
   const r = nextNightSplit(days, (d) => d.late, (d) => d.sleep);
   assert.deepEqual(r, { with: [60, 70], without: [80] });
+});
+
+test('caféine restante au coucher (demi-vie 5 h)', () => {
+  assert.equal(Math.round(caffeineAt([{ hour: 18, caffeine: 100 }], 23)), 50);
+  assert.equal(Math.round(caffeineAt([{ hour: 13, caffeine: 100 }, { hour: 18, caffeine: 80 }], 23)), 65);
+  assert.equal(caffeineAt([{ hour: 23.5, caffeine: 100 }], 23), 0); // pris après le coucher : ignoré
+  assert.deepEqual(estimateIntake('coffee', 'large'), { kcal: 3, caffeine: 128 });
 });

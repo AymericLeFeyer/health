@@ -6,6 +6,7 @@ import { useStatus, useDays } from '@/lib/api';
 import { Panel, Notice, SetupHint, COLORS } from '@/components/ui';
 import { Gauge, Heatmap, DayStrip, Progress, Sparkline } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
+import { NightVerdict } from '@/components/NightVerdict';
 import { FoodEffects } from '@/components/FoodEffects';
 import { sleepEffects } from '@/lib/food';
 import { addDays } from '@shared/time';
@@ -155,7 +156,7 @@ export function Dashboard() {
           <Heatmap cells={heatDays.map((d) => ({ date: d.date, value: d.steps ?? null, known: d.has_ring }))} color="var(--activity)" max={(p?.steps_goal ?? 7000) * 1.25}
             format={(c) => `${fmt(c.value)} pas`} legend={['0', `${fmt((p?.steps_goal ?? 7000) * 1.25)} +`]} />
         </Panel>
-        <FoodTile day={td} days={days.slice(-90)} goal={p?.kcal_goal ?? null} link={selected && !isToday ? `/alimentation?jour=${selected}` : '/alimentation'} />
+        <FoodTile day={td} lastFood={selected ? addDays(selected, -1) : undefined} days={days.slice(-90)} goal={p?.kcal_goal ?? null} link={selected && !isToday ? `/alimentation?jour=${selected}` : '/alimentation'} />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -169,7 +170,7 @@ export function Dashboard() {
 }
 
 /** Alimentation du jour + ce qu'elle semble faire au sommeil de la nuit suivante (90 derniers jours). */
-function FoodTile({ day, days, goal, link }: { day?: Day; days: Day[]; goal: number | null; link: string }) {
+function FoodTile({ day, lastFood, days, goal, link }: { day?: Day; lastFood?: string; days: Day[]; goal: number | null; link: string }) {
   const effects = useMemo(() => sleepEffects(days, 'sleep_score', goal), [days, goal]);
   const kcal = day?.kcal_total ?? null;
   return (
@@ -185,6 +186,8 @@ function FoodTile({ day, days, goal, link }: { day?: Day; days: Day[]; goal: num
         </div>
       </div>
       {goal && <Progress value={kcal} max={goal} color="var(--food)" className="mt-2" />}
+      <div className="label mt-4 mb-1.5 !text-[9.5px]">Nuit dernière</div>
+      <NightVerdict foodDate={lastFood} compact />
       <div className="label mt-4 mb-2 !text-[9.5px]">Score de sommeil la nuit suivante · avec vs sans</div>
       <FoodEffects effects={effects} compact />
     </Panel>

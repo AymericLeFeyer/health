@@ -8,6 +8,7 @@ import { api, useDays, useFood, useStatus } from '@/lib/api';
 import { COLORS, Empty, Notice, PageHeader, Panel, PeriodPicker, rangeFor, usePeriod } from '@/components/ui';
 import { Bars, Progress } from '@/components/charts';
 import { FoodEffects } from '@/components/FoodEffects';
+import { NightVerdict } from '@/components/NightVerdict';
 import { nowTime, sleepEffects } from '@/lib/food';
 import { ago, cx, fmt, longDate } from '@/lib/format';
 import { addDays } from '@shared/time';
@@ -17,7 +18,7 @@ import {
   estimateIntake, intakeDay, type Meal, type PortionSize,
 } from '@shared/food';
 
-const ICONS: Record<string, typeof Cookie> = { sweet: Cookie, salty: Cookie, holy_energy: Zap, holy_hydration: Droplets, cola: CupSoda, cola_zero: CupSoda, soda: CupSoda };
+const ICONS: Record<string, typeof Cookie> = { sweet: Cookie, salty: Cookie, holy_energy: Zap, coffee: Coffee, holy_hydration: Droplets, cola: CupSoda, cola_zero: CupSoda, soda: CupSoda };
 const TARGETS = [
   { key: 'sleep_score', label: 'Score de sommeil' },
   { key: 'sleep_deep_min', label: 'Sommeil profond' },
@@ -89,6 +90,11 @@ export function FoodPage() {
         <h2 className="text-xl font-semibold capitalize md:text-2xl">{selected ? longDate(selected) : '…'}</h2>
         <DayButton label="Jour suivant" disabled={!selected || isToday} onClick={() => selected && goTo(addDays(selected, 1))}><ChevronRight size={20} /></DayButton>
         {!isToday && <button className="label ml-2 hover:text-hud" onClick={() => today && goTo(today)}>aujourd’hui</button>}
+      </div>
+
+      <div>
+        <div className="label mb-1.5">{isToday ? 'La nuit à venir' : 'La nuit suivante'}</div>
+        <NightVerdict foodDate={selected} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">

@@ -1,0 +1,60 @@
+// Une phrase claire sur une nuit : était-elle moins bonne, et qu'est-ce qui, dans la journée, peut l'expliquer.
+import { useMemo } from 'react';
+import { Moon } from 'lucide-react';
+import { useDays, useFood, useStatus } from '@/lib/api';
+import { nightVerdict, type NightVerdict as Verdict } from '@/lib/food';
+import { cx, fmt } from '@/lib/format';
+import { intakeDay } from '@shared/food';
+import { addDays } from '@shared/time';
+
+const TONE: Record<Verdict['state'], string> = {
+  bad: 'var(--bad)', good: 'var(--good)', ok: 'var(--sleep)', pending: 'var(--warn)', unknown: 'var(--faint)',
+};
+
+/** `foodDate` : la journée alimentaire ; la nuit expliquée est celle qui la suit. */
+export function NightVerdict({ foodDate, compact, className }: { foodDate?: string; compact?: boolean; className?: string }) {
+  const { data: status } = useStatus();
+  const nightDate = foodDate ? addDays(foodDate, 1) : undefined;
+  const { data: food } = useFood(foodDate, foodDate);
+  const { data: history } = useDays(foodDate ? addDays(foodDate, -60) : undefined, nightDate);
+
+  const v = useMemo(() => {
+    if (!foodDate || !nightDate || !status || !food || !history) return null;
+    const intakes = food.intakes.map((i) => ({ ...i, ...intakeDay(i, addDays) })).filter((i) => i.date === foodDate)
+      .map((i) => ({ ...i, date: foodDate }));
+    return nightVerdict({ foodDate, nightDate, today: status.today, intakes, history, hasMeals: food.meals.some((m) => m.date === foodDate) });
+  }, [foodDate, nightDate, status, food, history]);
+
+  if (!v) return null;
+  const tone = TONE[v.state];
+  const shown = compact ? v.suspects.slice(0, 2) : v.suspects;
+  return (
+    <div className={cx('rounded-md border-l-2 bg-panel-2/50 px-3 py-2.5', className)} style={{ borderColor: tone }}>
+      <div className="flex items-start gap-2.5">
+        <Moon size={16} className="mt-0.5 shrink-0" style={{ color: tone }} />
+        <div className="min-w-0 flex-1">
+          <p className={cx('font-medium leading-snug', compact ? 'text-[13px]' : 'text-sm')}>{v.headline}</p>
+          {v.score !== null && (
+            <p className="num mt-0.5 text-[11.5px] text-muted">
+              Score {fmt(v.score)}
+              {v.usual !== null && <> · d’habitude {fmt(v.usual)}{v.delta !== null && v.delta !== 0 && <span style={{ color: tone }}> ({v.delta > 0 ? '+' : ''}{fmt(v.delta)})</span>}</>}
+            </p>
+          )}
+          {shown.length > 0 && (
+            <ul className="mt-1.5 space-y-0.5">
+              {shown.map((s) => (
+                <li key={s.key} className="text-[12px] leading-snug"><span className="text-text">{s.title}</span> <span className="text-muted">· {s.detail}</span></li>
+              ))}
+            </ul>
+          )}
+          {v.evidence && !compact && <p className="mt-1.5 text-[11.5px] text-muted">{v.evidence}</p>}
+          {!compact && (v.suspects.length > 0 || v.state === 'pending') && (
+            <p className="mt-1 text-[10.5px] text-faint">
+              Estimation : demi-vie de la caféine ~5 h, coucher {v.bedtimeMeasured ? 'mesuré par la bague' : 'supposé d’après tes habitudes'}. Une coïncidence reste possible.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -4,6 +4,8 @@ import { useDays, useStatus } from '@/lib/api';
 import { PageHeader, Panel, PeriodPicker, Stat, SetupHint, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
 import { Lines, useWidth } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
+import { NightVerdict } from '@/components/NightVerdict';
+import { addDays } from '@shared/time';
 import { dayLabel, fmt, formatClock, formatDuration, cx } from '@/lib/format';
 import { avgOf, series } from '@/lib/derive';
 import type { Day } from '@shared/metrics';
@@ -58,6 +60,7 @@ export function SleepPage() {
                 ].map(([l, v]) => <div key={l}><div className="label !text-[9.5px]">{l}</div><div className="num text-lg">{v}</div></div>)}
               </div>
               {night.hypnogram?.length ? <Hypnogram night={night} /> : <Empty>Pas d’hypnogramme pour cette nuit.</Empty>}
+              <NightVerdict foodDate={addDays(night.date, -1)} className="mt-4" />
             </>
           ) : <Empty>Aucune nuit enregistrée.</Empty>}
         </Panel>
