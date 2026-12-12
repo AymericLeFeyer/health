@@ -10,9 +10,9 @@ Tableau de bord personnel pour se rendre compte de son (manque de) mouvement :
 - **Corrélations** entre toutes les mesures (Pearson), avec décalage « activité du jour → nuit suivante ».
 - **Analyses Claude** avec un prompt système réglable ; les chiffres envoyés sont consultables avant l'envoi.
 
-- **Résumés** en une phrase : récap « En bref » du Contrôle en pastilles rouge / jaune / vert (nuit, récupération, activité, sorties, alimentation) qui s’ouvrent au clic, et le résumé détaillé de chaque module sous son sélecteur de jour, comparé à tes habitudes et à l’effet observé sur tes nuits suivantes.
+- **Résumés** en une phrase : récap « En bref » du Contrôle en cartes rouge / jaune / vert (nuit, récupération, activité, sorties, alimentation) : au survol, la zone s’ouvre sur le scan corporel ; au clic, elle reste ouverte, et le résumé détaillé de chaque module sous son sélecteur de jour, comparé à tes habitudes et à l’effet observé sur tes nuits suivantes.
 
-Interface façon salle de contrôle, pensée pour ordinateur et téléphone. Au centre, un scan corporel 3D holographique (three.js) : chaque partie du corps porte ses données (tête = sommeil, cœur, ventre = alimentation, bague au doigt, jambes = mouvement, pieds = pas et sorties, socle = balance) ; survoler une étiquette (ou cliquer sur le corps) ouvre son détail, et le corps glisse de côté pour rester visible. Les indices du jour ajoutent Pas, Dehors et Alimentation, calculés par rapport à tes habitudes : 50 = une journée comme d’habitude, le double ≈ 87 ; chaque encas coûte 10 points à l’indice d’alimentation.
+Interface façon salle de contrôle, pensée pour ordinateur et téléphone. Au centre, un scan corporel 3D holographique (three.js) : chaque partie du corps porte ses données (tête = sommeil, cœur, ventre = alimentation, bague au doigt, jambes = mouvement, pieds = pas et sorties, socle = balance) ; survoler une étiquette ou le corps allume la zone, un clic ouvre son détail, et le corps glisse de côté pour rester visible. Les indices du jour ajoutent Pas, Dehors et Alimentation, calculés par rapport à tes habitudes : 50 = une journée comme d’habitude, le double ≈ 87 ; chaque encas coûte 10 points à l’indice d’alimentation.
 
 ## Lancer en local
 

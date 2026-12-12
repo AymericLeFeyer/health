@@ -148,16 +148,14 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
   const [hover, setHover] = useState<Key | null>(null);
   const [pinned, setPinned] = useState<Key | null>(null);
   const [bodyHover, setBodyHover] = useState<Key | null>(null);
-  // fenêtre : étiquette survolée ou zone épinglée ; le survol du corps allume seulement la zone
-  const activeKey = pinned ?? hover;
+  // fenêtre : zone ouverte au clic (étiquette ou corps), sinon aperçu demandé par « En bref » au survol ;
+  // survoler une étiquette ou le corps allume seulement la zone
+  const activeKey = pinned ?? (focus as Key | null | undefined) ?? null;
   const active = zones.find((z) => z.key === activeKey) ?? null;
-  const lit = active ?? zones.find((z) => z.key === (bodyHover ?? focus)) ?? null;
+  const lit = active ?? zones.find((z) => z.key === (hover ?? bodyHover)) ?? null;
   const box = useDismiss<HTMLDivElement>(pinned !== null, () => setPinned(null));
   useEffect(() => { setPinned(pin ? (pin.key as Key) : null); }, [pin]);
   useEffect(() => { onPin?.(pinned); }, [pinned, onPin]);
-  const leave = useRef<number>(0);
-  const enter = (k: Key) => { window.clearTimeout(leave.current); setHover(k); };
-  const out = () => { leave.current = window.setTimeout(() => setHover(null), 140); };
 
   // traits : de l'étiquette (bord intérieur) au point du corps, recalculés à chaque image
   const tags = useRef<Partial<Record<Key, HTMLButtonElement | null>>>({});
@@ -237,7 +235,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
         const on = lit?.key === z.key;
         return (
           <button key={z.key} ref={(el) => { tags.current[z.key] = el; }} type="button" aria-expanded={activeKey === z.key}
-            onMouseEnter={() => enter(z.key)} onMouseLeave={out} onFocus={() => enter(z.key)} onBlur={out}
+            onMouseEnter={() => setHover(z.key)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(z.key)} onBlur={() => setHover(null)}
             onClick={() => setPinned((k) => (k === z.key ? null : z.key))}
             className={cx('hud-tag absolute z-10 transition-opacity duration-300', active && active.key !== z.key && 'opacity-25', 'w-[84px] rounded-md px-1.5 py-1 @lg:w-[150px] @lg:px-2.5 @lg:py-1.5', z.side === 'left' ? 'left-1.5 text-left @lg:left-4' : 'right-1.5 text-right @lg:right-4')}
             style={{ top: `${z.top}%`, ['--c' as string]: z.color }} data-on={on}>
@@ -254,7 +252,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
 
       {active && (
         <HudPop key={active.key} title={active.label} color={active.color} tone={active.tone} icon={active.icon}
-          onClose={pinned ? () => setPinned(null) : undefined} onMouseEnter={() => enter(active.key)} onMouseLeave={out}
+          onClose={pinned ? () => setPinned(null) : undefined}
           className={cx('absolute', mobile && 'inset-x-2 bottom-2 max-h-[52%] w-auto overflow-y-auto')} style={popStyle(active, tags.current[active.key])}>
           {active.body}
           {active.link && <Link to={active.link} className="label mt-3 inline-block hover:text-hud" style={{ color: active.color }}>détails →</Link>}

@@ -95,21 +95,21 @@ export function Dashboard() {
 
         {/* Droite : « En bref », puis tous les indices du jour */}
         <div className="flex flex-col gap-4">
-          <Panel title="En bref" accent={COLORS.hud}>
+          <Panel title="En bref" accent={COLORS.hud} className="flex-1">
             <BriefStrip date={selected} active={pinned} onFocus={setFocus} onPick={pick3} />
           </Panel>
 
-          <Panel title="Indices du jour" accent={COLORS.hud} className="flex flex-1 flex-col">
-            <div className="grid flex-1 grid-cols-3 content-around gap-x-2 gap-y-4">
-              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={118} />
-              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={118} />
-              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={118}
+          <Panel title="Indices du jour" accent={COLORS.hud}>
+            <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={104} />
+              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={104} />
+              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={104}
                 sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />
-              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={118}
+              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={104}
                 sub={<span className="num">{fmt(td?.steps)}{idx3.steps.usual !== null && <span className="text-faint"> · hab. {fmt(idx3.steps.usual)}</span>}</span>} />
-              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={118}
+              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={104}
                 sub={<span className="num">{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}{idx3.outside.usual !== null && <span className="text-faint"> · hab. {formatDuration(idx3.outside.usual)}</span>}</span>} />
-              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={118}
+              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={104}
                 sub={<span className="num">{fmt(td?.kcal_total)} kcal{td?.snacks ? <span className="text-faint"> · {td.snacks} encas (−{td.snacks * SNACK_PENALTY})</span> : null}</span>} />
             </div>
           </Panel>

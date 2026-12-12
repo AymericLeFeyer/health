@@ -85,17 +85,18 @@ export function BriefStrip({ date, active, onFocus, onPick }: {
   const outings = useOutingsInsight(date);
   const food = useFoodInsight(date);
 
-  const items: { key: BriefKey; label: string; tone: Tone; icon: typeof Moon; color: string }[] = [
-    { key: 'night', label: 'Nuit', tone: verdict ? VERDICT_TONE[verdict.state] : 'none', icon: Moon, color: 'var(--sleep)' },
+  const items: { key: BriefKey; label: string; tone: Tone; icon: typeof Moon; color: string; text?: string }[] = [
+    { key: 'night', label: 'Nuit', tone: verdict ? VERDICT_TONE[verdict.state] : 'none', icon: Moon, color: 'var(--sleep)', text: verdict?.headline },
     ...([['recovery', 'Récupération', recovery, 'var(--recovery)'], ['activity', 'Activité', activity, 'var(--activity)'],
       ['outings', 'Sorties', outings, 'var(--outside)'], ['food', 'Alimentation', food, 'var(--food)']] as const).map(([key, label, i, color]) => ({
-      key, label, tone: i?.tone ?? 'none', icon: ICON[i?.key ?? key] ?? Moon, color,
+      key, label, tone: i?.tone ?? 'none', icon: ICON[i?.key ?? key] ?? Moon, color, text: i?.headline,
     })),
   ];
 
+  // survol : aperçu sur le scan ; clic : la zone reste ouverte
   return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((it) => {
+    <div className="grid gap-2 sm:grid-cols-2">
+      {items.map((it, n) => {
         const zone = BRIEF_ZONE[it.key], on = active === zone;
         return (
           <button key={it.key} type="button" aria-pressed={on}
@@ -103,11 +104,18 @@ export function BriefStrip({ date, active, onFocus, onPick }: {
             onPointerDown={(e) => e.nativeEvent.stopImmediatePropagation()}
             onClick={() => onPick?.(on ? null : zone)}
             onMouseEnter={() => onFocus?.(zone)} onMouseLeave={() => onFocus?.(null)}
-            className="hud-tag inline-flex items-center gap-2 rounded-md px-3 py-2 text-left" data-on={on} style={{ ['--c' as string]: on ? it.color : STATUS[it.tone] }}>
-            <StatusDot tone={it.tone} />
-            <it.icon size={14} style={{ color: it.color }} />
-            <span className="text-[13px] font-medium">{it.label}</span>
-            <span className="hidden font-mono text-[10px] uppercase tracking-wider sm:inline" style={{ color: STATUS[it.tone] }}>{STATUS_WORD[it.tone]}</span>
+            className={cx('hud-tag flex items-start gap-3 rounded-md px-3.5 py-3 text-left', n === 0 && 'sm:col-span-2')} data-on={on}
+            style={{ ['--c' as string]: on ? it.color : STATUS[it.tone] }}>
+            <it.icon size={18} className="mt-0.5 shrink-0" style={{ color: it.color }} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="text-sm font-semibold">{it.label}</span>
+                <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-mono text-[10px] uppercase tracking-wider" style={{ color: STATUS[it.tone] }}>
+                  <StatusDot tone={it.tone} size={7} />{STATUS_WORD[it.tone]}
+                </span>
+              </span>
+              {it.text && <span className="mt-1 line-clamp-2 block text-[12.5px] leading-snug text-muted">{it.text}</span>}
+            </span>
           </button>
         );
       })}
