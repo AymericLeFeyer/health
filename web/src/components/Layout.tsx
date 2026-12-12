@@ -19,7 +19,7 @@ export const NAV: { to: string; label: string; short?: string; icon: typeof Gaug
   { to: '/analyse', label: 'Analyse IA', icon: BrainCircuit },
   { to: '/reglages', label: 'Réglages', icon: Settings },
 ];
-const MOBILE = ['/', '/activite', '/sorties', '/alimentation', '/sommeil', '/analyse'];
+const MOBILE = ['/', '/activite', '/sorties', '/alimentation', '/sommeil'];
 
 /** Force une synchro immédiate de la bague et de la présence, puis recharge l'affichage. */
 function RefreshButton({ className }: { className?: string }) {
@@ -92,6 +92,7 @@ export function Layout() {
         <ThemeToggle />
         <NavLink to="/poids" className="text-muted" aria-label="Poids"><Scale size={18} /></NavLink>
         <NavLink to="/correlations" className="text-muted" aria-label="Corrélations"><Waypoints size={18} /></NavLink>
+        <NavLink to="/analyse" className="text-muted" aria-label="Analyse IA"><BrainCircuit size={18} /></NavLink>
         <NavLink to="/reglages" className="text-muted" aria-label="Réglages"><Settings size={18} /></NavLink>
       </header>
 

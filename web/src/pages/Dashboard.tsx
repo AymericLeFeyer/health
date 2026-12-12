@@ -136,7 +136,7 @@ export function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Panel title="Graphe des sorties" accent={COLORS.outside} right={<Link to="/sorties" className="label hover:text-hud">détails →</Link>}>
           <Heatmap cells={heatDays.map((d) => ({ date: d.date, value: d.outside_min, known: d.outside_min !== null }))} color="var(--outside)" max={Math.max(60, p?.outside_goal_min ?? 60) * 2}
             format={(c) => (c.value ? `${formatDuration(c.value)} dehors` : 'pas sorti')} legend={['pas sorti', '2 h +']} />
@@ -151,7 +151,7 @@ export function Dashboard() {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Panel title="Pas quotidiens" accent={COLORS.activity} right={<Link to="/activite" className="label hover:text-hud">détails →</Link>}>
           <Heatmap cells={heatDays.map((d) => ({ date: d.date, value: d.steps ?? null, known: d.has_ring }))} color="var(--activity)" max={(p?.steps_goal ?? 7000) * 1.25}
             format={(c) => `${fmt(c.value)} pas`} legend={['0', `${fmt((p?.steps_goal ?? 7000) * 1.25)} +`]} />
