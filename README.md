@@ -10,7 +10,7 @@ Tableau de bord personnel pour se rendre compte de son (manque de) mouvement :
 - **Corrélations** entre toutes les mesures (Pearson), avec décalage « activité du jour → nuit suivante ».
 - **Analyses Claude** avec un prompt système réglable ; les chiffres envoyés sont consultables avant l'envoi.
 
-- **Résumés** en une phrase : récap « En bref » en haut du Contrôle (nuit, récupération, activité, sorties, alimentation, poids), et le résumé détaillé de chaque module sous son sélecteur de jour, comparé à tes habitudes et à l’effet observé sur tes nuits suivantes.
+- **Résumés** en une phrase : récap « En bref » en haut du Contrôle (nuit, récupération, activité, sorties, alimentation), et le résumé détaillé de chaque module sous son sélecteur de jour, comparé à tes habitudes et à l’effet observé sur tes nuits suivantes.
 
 Interface façon salle de contrôle (silhouette 3D holographique en three.js), pensée pour ordinateur et téléphone.
 

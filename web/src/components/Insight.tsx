@@ -85,7 +85,6 @@ export function DayRecap({ date }: { date?: string }) {
       <ActivityInsight date={date} compact />
       <OutingsInsight date={date} compact />
       <FoodInsight date={date} compact />
-      <WeightInsight date={date} compact />
     </div>
   );
 }
