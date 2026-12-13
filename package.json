@@ -39,7 +39,7 @@
     "tailwindcss": "^4.3.5",
     "three": "^0.187.0",
     "typescript": "^7.0.2",
-    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.4.1/vibe-design-1.4.1.tgz",
+    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.5.0/vibe-design-1.5.0.tgz",
     "vite": "^8.4.1"
   }
 }
