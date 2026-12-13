@@ -22,6 +22,7 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
 
 export interface Weight { id: number; date: string; kg: number; note: string }
 export interface SyncLog { at: number; source: string; ok: number; message: string }
+export interface SourceState { configured: boolean; at: number | null; error: string | null }
 export interface Status {
   today: string;
   first_date: string;
@@ -30,6 +31,7 @@ export interface Status {
   weight: { last: Weight | null; days_since: number | null; reminder_days: number; due: boolean };
   profile: { height_cm: number | null; steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null; birth_year: number | null; kcal_goal: number | null };
   mealie: boolean;
+  sources: { ultrahuman: SourceState; home_assistant: SourceState; mealie: SourceState };
   sync: { ultrahuman: SyncLog | null; home_assistant: SyncLog | null; mealie: SyncLog | null };
   logs: SyncLog[];
 }

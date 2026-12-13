@@ -1,5 +1,5 @@
 // Assemblage des journées : bague + sorties + poids, plus les résumés servis à l'interface.
-import { all, get } from './db.ts';
+import { all, get, getSetting } from './db.ts';
 import { TZ } from './config.ts';
 import { settings } from './settings.ts';
 import { ringDays } from './ultrahuman.ts';
@@ -60,6 +60,13 @@ export function status() {
     .filter((x): x is string => !!x).sort()[0] ?? today;
   const logs = all<{ at: number; source: string; ok: number; message: string }>('SELECT at, source, ok, message FROM sync_log ORDER BY id DESC LIMIT 20');
   const lastOf = (src: string) => logs.find((l) => l.source === src) ?? null;
+  /** État d'une source : dernier relevé réussi, et l'erreur si le dernier essai a échoué depuis. */
+  const source = (src: string, configured: boolean, syncedKey: string) => {
+    const ok = get<{ at: number }>('SELECT MAX(at) AS at FROM sync_log WHERE source = ? AND ok = 1', src)?.at ?? null;
+    const at = Math.max(ok ?? 0, getSetting<number>(syncedKey) ?? 0) || null;
+    const lastTry = get<{ at: number; ok: number; message: string }>('SELECT at, ok, message FROM sync_log WHERE source = ? ORDER BY id DESC LIMIT 1', src);
+    return { configured, at, error: lastTry && !lastTry.ok && lastTry.at > (at ?? 0) ? lastTry.message : null };
+  };
   return {
     today,
     first_date: first,
@@ -73,6 +80,11 @@ export function status() {
     },
     profile: { height_cm: s.height_cm, steps_goal: s.steps_goal, outside_goal_min: s.outside_goal_min, weight_goal_kg: s.weight_goal_kg, birth_year: s.birth_year, kcal_goal: s.kcal_goal },
     mealie: !!(s.mealie_url && s.mealie_token),
+    sources: {
+      ultrahuman: source('ultrahuman', !!s.uh_token, 'uh_last_sync'),
+      home_assistant: source('home_assistant', !!(s.ha_url && s.ha_token && s.ha_person), 'ha_synced_until'),
+      mealie: source('mealie', !!(s.mealie_url && s.mealie_token), 'mealie_synced'),
+    },
     sync: { ultrahuman: lastOf('ultrahuman'), home_assistant: lastOf('home_assistant'), mealie: lastOf('mealie') },
     logs,
   };

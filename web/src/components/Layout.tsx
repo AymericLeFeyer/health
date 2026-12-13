@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BedDouble, BrainCircuit, Footprints, Utensils, Gauge, MapPinned, RefreshCw, Scale, Settings, Waypoints } from 'lucide-react';
-import { api, useStatus } from '@/lib/api';
+import { api, useStatus, type SourceState } from '@/lib/api';
 import { ago, cx } from '@/lib/format';
 import { ThemeToggle } from '@/components/ui';
 
@@ -42,9 +42,24 @@ function RefreshButton({ className }: { className?: string }) {
   );
 }
 
+/** Une source de données : voyant, nom, dernier relevé réussi (et l'erreur, au survol). */
+function Source({ label, state, stale }: { label: string; state?: SourceState; stale: number }) {
+  const at = state?.at ?? null;
+  const configured = state?.configured ?? true;
+  const tone = !configured ? 'bg-faint' : state?.error ? 'bg-bad' : at && Date.now() - at < stale ? 'bg-good' : 'bg-warn';
+  const text = !configured ? 'non branché' : at ? ago(at).replace('il y a ', '') : '—';
+  return (
+    <div className="flex items-center gap-2" title={state?.error ? `Erreur : ${state.error}` : at ? new Date(at).toLocaleString('fr-FR') : undefined}>
+      <span className={cx('h-1.5 w-1.5 shrink-0 rounded-full', tone, tone === 'bg-good' && 'pulse')} />
+      <span className="min-w-0 truncate text-text/75">{label}</span>
+      <span className={cx('ml-auto shrink-0 whitespace-nowrap num', state?.error && 'text-bad')}>{state?.error ? 'erreur' : text}</span>
+    </div>
+  );
+}
+
 export function Layout() {
   const { data: status } = useStatus();
-  const last = status?.sync.ultrahuman?.at;
+  const src = status?.sources;
   const home = status?.home_state;
   return (
     <div className="min-h-dvh md:pl-56">
@@ -68,11 +83,14 @@ export function Layout() {
         </nav>
         <div className="space-y-2 border-t border-line px-5 py-4 text-[11px] text-muted">
           <div className="flex items-center gap-2">
-            <span className={cx('h-1.5 w-1.5 rounded-full pulse', last ? 'bg-good' : 'bg-faint')} />
-            <span className="label !text-[9.5px]">Bague</span>
-            <span className="ml-auto num">{last ? ago(last) : '—'}</span>
-            <RefreshButton className="[&_svg]:h-[13px] [&_svg]:w-[13px]" />
+            <span className="label !text-[9.5px] !text-text/70">Sources</span>
+            <RefreshButton className="ml-auto [&_svg]:h-[13px] [&_svg]:w-[13px]" />
           </div>
+          {/* bague relue toutes les 5 min, Home Assistant toutes les 10 min, Bonap toutes les 30 min */}
+          <Source label="Ultrahuman" state={src?.ultrahuman} stale={20 * 60_000} />
+          <Source label="Home Assistant" state={src?.home_assistant} stale={30 * 60_000} />
+          <Source label="Bonap" state={src?.mealie} stale={90 * 60_000} />
+          <div className="!mt-3 border-t border-line pt-3" />
           <div className="flex items-center gap-2">
             <span className={cx('h-1.5 w-1.5 rounded-full', home === 'home' ? 'bg-outside' : home ? 'bg-good pulse' : 'bg-faint')} />
             <span className="label !text-[9.5px]">Position</span>
