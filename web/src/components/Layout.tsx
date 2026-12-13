@@ -34,11 +34,11 @@ export function Layout() {
         <StatusRow label="Position" tone={home && home !== 'home' ? 'good' : home ? 'info' : 'off'} pulse={!!home && home !== 'home'}
           value={home === 'home' ? 'maison' : home === 'not_home' ? 'dehors' : home ?? '—'} />
         <SidebarSection title="Sources" action={<RefreshButton run={refresh} />}>
-          {/* bague relue toutes les 5 min, Home Assistant toutes les 10 min, Bonap et Screen Time toutes les 30 min */}
+          {/* bague relue toutes les 5 min, Home Assistant toutes les 10 min, Screen Time toutes les 10 min, Bonap toutes les 30 min */}
           <SourceRow label="Ultrahuman" at={src?.ultrahuman?.at} error={src?.ultrahuman?.error} configured={src?.ultrahuman?.configured} stale={20 * 60_000} />
           <SourceRow label="Home Assistant" at={src?.home_assistant?.at} error={src?.home_assistant?.error} configured={src?.home_assistant?.configured} stale={30 * 60_000} />
           <SourceRow label="Bonap" at={src?.mealie?.at} error={src?.mealie?.error} configured={src?.mealie?.configured} stale={90 * 60_000} />
-          <SourceRow label="Screen Time" at={src?.screentime?.at} error={src?.screentime?.error} configured={src?.screentime?.configured} stale={90 * 60_000} />
+          <SourceRow label="Screen Time" at={src?.screentime?.at} error={src?.screentime?.error} configured={src?.screentime?.configured} stale={30 * 60_000} />
         </SidebarSection>
       </>}
     />

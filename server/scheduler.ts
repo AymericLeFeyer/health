@@ -71,7 +71,7 @@ export function startScheduler(): () => void {
     setInterval(ringQuick, 5 * 60_000), // dernière FC
 
     setInterval(food, 30 * 60_000),
-    setInterval(screen, 30 * 60_000),
+    setInterval(screen, 10 * 60_000), // l'iPhone et l'iPad arrivent par vagues : on relit souvent
     setInterval(presence, 10 * 60_000),
     setInterval(reminder, 15 * 60_000),
   ];

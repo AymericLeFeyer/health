@@ -78,6 +78,10 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
   const kg = w?.last?.kg ?? null;
   const b = bmi(kg, p?.height_cm);
 
+  // temps d'écran en direct (Screen Time), la copie synchronisée sinon : l'étiquette et la fenêtre donnent le même chiffre
+  const { data: liveScreen } = useScreenDay(date);
+  const screenMin = liveScreen?.total_min ?? td?.screen_min ?? null;
+
   const zones: Zone[] = useMemo(() => {
     const ringTone: Tone = !ringDay?.insights?.length ? (pick('skin_temp') !== null ? 'ok' : 'none')
       : ringDay.insights.some((i) => i.tone === 'bad') ? 'bad' : ringDay.insights.some((i) => i.tone === 'warning') ? 'warn' : 'good';
@@ -100,9 +104,9 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           <NightVerdict foodDate={date ? addDays(date, -1) : undefined} />
         </> },
       { key: 'screen', label: 'Écrans', icon: Monitor, color: 'var(--screen)', side: 'right', top: 4, anchor: { at: [0.036, 1.68, 0.092] }, parts: ['head'],
-        value: formatDuration(td?.screen_min), sub: td?.screen_off_hour != null ? `écrans off ${formatClock(td.screen_off_hour)}` : undefined,
-        tone: td?.screen_min == null ? 'none' : td.screen_to_sleep_min != null && td.screen_to_sleep_min < 20 ? 'warn' : 'ok',
-        body: <ScreenBody date={date} td={td} /> },
+        value: formatDuration(screenMin), sub: td?.screen_off_hour != null ? `écrans off ${formatClock(td.screen_off_hour)}` : undefined,
+        tone: screenMin == null ? 'none' : td?.screen_to_sleep_min != null && td.screen_to_sleep_min < 20 ? 'warn' : 'ok',
+        body: <ScreenBody date={date} td={td} isToday={isToday} /> },
       { key: 'heart', label: 'Cœur', icon: HeartPulse, color: 'var(--recovery)', side: 'right', top: 18, anchor: { at: [0.07, 1.33, 0.12] }, parts: ['chest'],
         value: num(td?.hr_last ?? pick('rhr'), ' bpm'), sub: `VFC ${num(pick('hrv_avg'), ' ms')}`, tone: fromInsight(recovery), link: '/sommeil',
         body: <>
@@ -192,7 +196,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
         </> },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [td, yd, p, w, kg, b, verdict, recovery, activity, outings, food, weightTrend, date, isToday, ringDay]);
+  }, [td, yd, p, w, kg, b, screenMin, verdict, recovery, activity, outings, food, weightTrend, date, isToday, ringDay]);
 
   // survol (étiquette ou corps) et sélection épinglée au clic
   const [hover, setHover] = useState<Key | null>(null);
@@ -313,14 +317,14 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
 }
 
 /** Temps d'écran du jour : total, fin des écrans la veille, et au clic quelques détails (catégories, apps, appareils). */
-function ScreenBody({ date, td }: { date?: string; td?: Day }) {
+function ScreenBody({ date, td, isToday }: { date?: string; td?: Day; isToday: boolean }) {
   const { data: d, isError } = useScreenDay(date);
   const cats = d ? Object.entries(d.by_category).filter(([, m]) => m >= 1).slice(0, 4) : [];
   const max = Math.max(1, ...cats.map(([, m]) => m));
   const gap = td?.screen_to_sleep_min;
   return <>
     <div className="mb-3 grid grid-cols-3 gap-2">
-      <HudStat label="Aujourd’hui" value={formatDuration(d?.total_min ?? td?.screen_min)} color="var(--screen)" />
+      <HudStat label={isToday ? 'Aujourd’hui' : 'Ce jour-là'} value={formatDuration(d?.total_min ?? td?.screen_min)} color="var(--screen)" />
       <HudStat label="Écrans off (nuit)" value={formatClock(td?.screen_off_hour)} />
       <HudStat label="Avant sommeil" value={gap == null ? '—' : gap <= 5 ? '0 min' : formatDuration(gap)} />
     </div>

@@ -64,4 +64,4 @@ export interface ScreenDetail {
   url: string;
 }
 export const useScreenDay = (date: string | undefined, enabled = true) =>
-  useQuery({ queryKey: ['screen', date], queryFn: () => api<ScreenDetail>(`/api/screen/day?date=${date}`), enabled: !!date && enabled, staleTime: 5 * 60_000, retry: false });
+  useQuery({ queryKey: ['screen', date], queryFn: () => api<ScreenDetail>(`/api/screen/day?date=${date}`), enabled: !!date && enabled, staleTime: 60_000, refetchInterval: 5 * 60_000, retry: false });

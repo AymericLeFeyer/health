@@ -155,7 +155,7 @@ export function SettingsPage() {
             <button className="btn" onClick={() => action('/api/test/screentime', { url: f.screentime_url }, (r) => `Connexion réussie ✓ (${(r as { devices: number }).devices} appareils)`)}>Tester</button>
             <button className="btn" onClick={() => action('/api/sync/screentime', { full: true }, (r) => `${(r as { days: number }).days} jours synchronisés`)}><RefreshCw size={14} />Synchroniser</button>
           </Row>
-          <p className="mt-2 text-xs text-muted">Health relit le temps d’écran toutes les 30 minutes : total de la journée, et l’heure du dernier écran le soir, comparée à l’endormissement mesuré par la bague. Pas d’indice du jour : c’est une info, et un suspect possible quand la nuit est moins bonne.</p>
+          <p className="mt-2 text-xs text-muted">Health relit le temps d’écran toutes les 10 minutes : total de la journée, et l’heure du dernier écran le soir, comparée à l’endormissement mesuré par la bague. Pas d’indice du jour : c’est une info, et un suspect possible quand la nuit est moins bonne.</p>
         </Panel>
 
         <Panel title="Profil & objectifs" accent={COLORS.body}>
