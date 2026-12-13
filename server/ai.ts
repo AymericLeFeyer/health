@@ -50,7 +50,7 @@ export function buildContext(nDays: number): string {
   lines.push('- « min_dehors » vient de la géolocalisation du téléphone (Home Assistant) : temps passé hors du domicile. Vide = pas de donnée.');
   lines.push('- La journée en cours est incomplète (pas, temps dehors).');
   lines.push('- mouvement et récup sont des indices Ultrahuman sur 100.');
-  lines.push('- Écrans (app Screen Time : iPhone, iPad, Mac, PlayStation, Plex, sans double compte) : « écran_min » = temps d\'écran de la journée ; « fin_écrans » = dernier écran avant la nuit qui se termine à cette date, « endormi » = endormissement mesuré par la bague, « sans_écran_avant_sommeil_min » = écart entre les deux (≤ 5 : écran jusqu\'à l\'endormissement). Les données de l\'iPhone et de l\'iPad arrivent avec quelques heures de retard : la dernière nuit peut être incomplète.');
+  lines.push('- Écrans (app Screen Time : iPhone, iPad, Mac, PlayStation, Plex, sans double compte) : « écran_min » = temps d\'écran de la journée ; « fin_écrans » = dernier écran avant la nuit qui se termine à cette date, « endormi » = endormissement mesuré par la bague, « sans_écran_avant_sommeil_min » = écart entre les deux (≤ 5 : écran jusqu\'à l\'endormissement ; négatif : un écran est resté actif après l\'endormissement, vidéo qui tourne ou appareil resté allumé). Les données de l\'iPhone et de l\'iPad arrivent avec quelques heures de retard : la dernière nuit peut être incomplète.');
   lines.push('- kcal : estimation (repas planifiés avec leur taille de portion + encas et boissons saisis, valeurs génériques). Vide = rien de planifié ce jour-là. La nourriture d\'une date J joue sur le sommeil de J+1.');
   lines.push('');
   lines.push('## Données quotidiennes (CSV)');

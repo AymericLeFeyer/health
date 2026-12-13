@@ -336,7 +336,7 @@ function ScreenBody({ date, td }: { date?: string; td?: Day }) {
     {d && d.top.length > 0 && <div className="mt-2.5 text-[11.5px] text-muted">Top : {d.top.map((a) => <span key={a.name}><span className="text-text">{a.name}</span> {formatDuration(a.min)}</span>).reduce<ReactNode[]>((acc, x, i) => (i ? [...acc, ' · ', x] : [x]), [])}</div>}
     {d && d.devices.length > 0 && <div className="mt-1 text-[11px] text-faint">{d.devices.slice(0, 4).map((x) => `${x.name} ${formatDuration(x.min)}`).join(' · ')}</div>}
     {isError && <p className="text-[11.5px] text-muted">Détail indisponible (Screen Time injoignable).</p>}
-    {gap != null && <p className="mt-2 text-[11.5px] text-muted">{gap <= 5 ? 'Écran jusqu’à l’endormissement la nuit dernière.' : `${formatDuration(gap)} sans écran avant de t’endormir la nuit dernière.`}</p>}
+    {gap != null && <p className="mt-2 text-[11.5px] text-muted">{gap < -15 ? `Un écran est resté actif ${formatDuration(-gap)} après l’endormissement la nuit dernière.` : gap <= 5 ? 'Écran jusqu’à l’endormissement la nuit dernière.' : `${formatDuration(gap)} sans écran avant de t’endormir la nuit dernière.`}</p>}
     {d?.url && <a href={d.url} target="_blank" rel="noreferrer" className="label mt-3 inline-block hover:text-hud" style={{ color: 'var(--screen)' }}>ouvrir Screen Time →</a>}
   </>;
 }

@@ -75,12 +75,14 @@ export function NightVerdict({ foodDate, compact, className, label }: { foodDate
 export function ScreenLine({ screen, className }: { screen: Verdict['screen']; className?: string }) {
   if (screen.off === null) return null;
   const close = screen.gap !== null && screen.gap <= 5;
+  const after = screen.gap !== null && screen.gap < -15;
   return (
     <p className={cx('mt-1.5 flex items-center gap-1.5 text-[12px] leading-snug', className)}>
       <MonitorOff size={13} className="shrink-0" style={{ color: 'var(--screen)' }} />
       <span className="text-muted">
         {close ? 'Écran jusqu’à' : 'Écrans coupés à'} <span className="num text-text">{formatClock(screen.off)}</span>
         {screen.onset !== null && <> → endormi à <span className="num text-text">{formatClock(screen.onset)}</span></>}
+        {after && <> · <span className="num" style={{ color: 'var(--warn)' }}>{formatDuration(-screen.gap!)}</span> d’écran après l’endormissement (vidéo ou appareil resté allumé ?)</>}
         {screen.gap !== null && !close && <> · <span className="num" style={{ color: screen.gap < 20 ? 'var(--warn)' : 'var(--screen)' }}>{formatDuration(Math.max(0, screen.gap))}</span> sans écran</>}
       </span>
     </p>

@@ -1,7 +1,7 @@
 // Alimentation × nuit suivante : comparaisons simples, lisibles sur une tuile.
 import type { Day } from '@shared/metrics';
 import { CAFFEINE_CUTOFF, DEFAULT_BEDTIME, INTAKE_KIND, LATE_HOUR, caffeineAt, nextNightSplit, type Intake } from '@shared/food';
-import { formatClock } from '@shared/metrics';
+import { formatClock, formatDuration } from '@shared/metrics';
 import { addDays } from '@shared/time';
 import { mean, numbers } from '@shared/stats';
 
@@ -135,7 +135,8 @@ export function nightVerdict(opts: {
   const gap = night?.screen_to_sleep_min ?? null;
   if (gap !== null && gap < SCREEN_GAP_MIN && night?.screen_off_hour != null) {
     suspects.push({ key: 'screen', title: `Écran jusqu’à ${formatClock(night.screen_off_hour)}`,
-      detail: gap <= 5 ? 'jusqu’à l’endormissement : lumière et stimulation retardent le sommeil' : `seulement ${gap} min sans écran avant de t’endormir`,
+      detail: gap < -15 ? `encore actif ${formatDuration(-gap)} après l’endormissement (vidéo ou appareil resté allumé ?)`
+        : gap <= 5 ? 'jusqu’à l’endormissement : lumière et stimulation retardent le sommeil' : `seulement ${gap} min sans écran avant de t’endormir`,
       cause: 'des écrans jusqu’au coucher', weight: 30 - Math.max(0, gap),
       test: (_p, n) => (n.screen_to_sleep_min == null ? null : n.screen_to_sleep_min < SCREEN_GAP_MIN), what: 'des écrans jusqu’au coucher' });
   }

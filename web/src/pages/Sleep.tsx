@@ -54,7 +54,7 @@ export function SleepPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Fin des écrans moyenne" value={formatClock(avgOf(gaps, 'screen_off_hour'))} color={COLORS.screen} sub="dernier écran avant la nuit" />
           <Stat label="Endormissement moyen" value={formatClock(avgOf(gaps, 'sleep_onset_hour'))} color={COLORS.sleep} sub="mesuré par la bague" />
-          <Stat label="Sans écran avant de dormir" value={formatDuration(avgOf(gaps, 'screen_to_sleep_min'))} color={COLORS.screen} sub={`moyenne sur ${gaps.length} nuit${gaps.length > 1 ? 's' : ''}`} />
+          <Stat label="Sans écran avant de dormir" value={formatDuration(gaps.reduce((a, d) => a + Math.max(0, d.screen_to_sleep_min!), 0) / gaps.length)} color={COLORS.screen} sub={`moyenne sur ${gaps.length} nuit${gaps.length > 1 ? 's' : ''}`} />
           <Stat label="Écran jusqu’au coucher" value={`${gaps.filter((d) => d.screen_to_sleep_min! < 20).length}/${gaps.length}`} color={COLORS.screen} sub="nuits à moins de 20 min" />
         </div>
       )}
