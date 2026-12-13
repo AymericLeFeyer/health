@@ -50,9 +50,9 @@ export function Layout() {
     <div className="min-h-dvh md:pl-56">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-overlay/90 pt-[env(safe-area-inset-top)] backdrop-blur md:flex">
         <div className="flex items-center gap-2.5 px-5 pb-6 pt-6">
-          <img src="/move.svg" alt="" className="h-8 w-8" />
+          <img src="/health.svg" alt="" className="h-8 w-8" />
           <div>
-            <div className="font-display text-lg font-semibold leading-none tracking-tight glow">MOVE</div>
+            <div className="font-display text-lg font-semibold leading-none tracking-tight glow">HEALTH</div>
             <div className="label mt-1 !text-[9px]">système de suivi</div>
           </div>
         </div>
@@ -86,8 +86,8 @@ export function Layout() {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-bg/85 px-4 pb-3 pt-[calc(1.25rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
-        <img src="/move.svg" alt="" className="h-7 w-7" />
-        <span className="font-display text-base font-semibold tracking-tight glow">MOVE</span>
+        <img src="/health.svg" alt="" className="h-7 w-7" />
+        <span className="font-display text-base font-semibold tracking-tight glow">HEALTH</span>
         <RefreshButton className="ml-auto [&_svg]:h-[18px] [&_svg]:w-[18px]" />
         <ThemeToggle />
         <NavLink to="/poids" className="text-muted" aria-label="Poids"><Scale size={18} /></NavLink>

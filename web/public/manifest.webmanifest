@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Move",
-  "short_name": "Move",
+  "name": "Health",
+  "short_name": "Health",
   "description": "Pas, sommeil, sorties et poids : de quoi se bouger.",
   "lang": "fr",
   "start_url": "/",

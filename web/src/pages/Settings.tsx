@@ -61,7 +61,7 @@ export function SettingsPage() {
             <button className="btn" onClick={() => action('/api/sync/ultrahuman', {}, (r) => `${(r as { days: number }).days} jour(s) synchronisés`)}><RefreshCw size={14} />Synchroniser</button>
             <button className="btn" onClick={() => action('/api/sync/ultrahuman', { full: true }, (r) => `${(r as { days: number }).days} jour(s) récupérés`)}>Tout l’historique</button>
           </Row>
-          <p className="mt-2 text-xs text-muted">Synchronisation automatique toutes les 30 minutes. L’API ne fournit pas les recommandations textuelles de l’app ; Move affiche les états et tendances que la bague calcule (« Ce que dit la bague »).</p>
+          <p className="mt-2 text-xs text-muted">Synchronisation automatique toutes les 30 minutes. L’API ne fournit pas les recommandations textuelles de l’app ; Health affiche les états et tendances que la bague calcule (« Ce que dit la bague »).</p>
         </Panel>
 
         <Panel title="Home Assistant" accent={COLORS.outside} right={<Ok on={s.configured.home_assistant} />}>
@@ -97,7 +97,7 @@ export function SettingsPage() {
             <button className="btn" onClick={() => action('/api/sync/presence', {}, (r) => `${(r as { transitions: number }).transitions} changement(s) importés`)}><RefreshCw size={14} />Synchroniser</button>
             <button className="btn" disabled={!s.ha_notify_service} onClick={() => action('/api/test/notify', {}, () => 'Notification envoyée')}>Tester la notification</button>
           </Row>
-          <p className="mt-2 text-xs text-muted">Move relève l’historique toutes les 10 minutes et le conserve (Home Assistant n’en garde que quelques jours). Il ne remonte qu’au début de l’historique disponible dans HA.</p>
+          <p className="mt-2 text-xs text-muted">Health relève l’historique toutes les 10 minutes et le conserve (Home Assistant n’en garde que quelques jours). Il ne remonte qu’au début de l’historique disponible dans HA.</p>
         </Panel>
 
         <Panel title="Claude (analyses)" accent={COLORS.hud} right={<Ok on={s.configured.claude} />}>
@@ -143,7 +143,7 @@ export function SettingsPage() {
             <button className="btn" onClick={() => action('/api/test/mealie', { url: f.mealie_url, token: f.mealie_token }, (r) => `Connexion réussie ✓ (${(r as { meals: number }).meals} repas cette semaine)`)}>Tester</button>
             <button className="btn" onClick={() => action('/api/sync/mealie', {}, (r) => `${(r as { meals: number }).meals} repas synchronisés`)}><RefreshCw size={14} />Synchroniser</button>
           </Row>
-          <p className="mt-2 text-xs text-muted">Move lit les repas planifiés et les kcal par portion calculées par Bonap (tag calorie-N), toutes les 30 minutes ou à la demande. Il ne modifie que la taille de portion d’un repas, comme Bonap.</p>
+          <p className="mt-2 text-xs text-muted">Health lit les repas planifiés et les kcal par portion calculées par Bonap (tag calorie-N), toutes les 30 minutes ou à la demande. Il ne modifie que la taille de portion d’un repas, comme Bonap.</p>
         </Panel>
 
         <Panel title="Profil & objectifs" accent={COLORS.body}>

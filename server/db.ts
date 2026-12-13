@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS meals (
   synced_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS meals_date ON meals(date);
--- encas et boissons saisis dans Move
+-- encas et boissons saisis dans Health
 CREATE TABLE IF NOT EXISTS intakes (
   id INTEGER PRIMARY KEY,
   date TEXT NOT NULL,

@@ -31,7 +31,7 @@ export async function weightReminder(now = Date.now()): Promise<boolean> {
   const w = status().weight;
   if (!w.due) return false;
   setSetting('reminder_sent', today);
-  const msg = w.days_since === null ? 'Tu ne t’es encore jamais pesé dans Move. Monte sur la balance et note ton poids !'
+  const msg = w.days_since === null ? 'Tu ne t’es encore jamais pesé dans Health. Monte sur la balance et note ton poids !'
     : `Dernière pesée il y a ${w.days_since} jours (${w.last!.kg} kg). Monte sur la balance et note ton poids.`;
   const n = await send('⚖️ Pesée', msg, { url: '/poids', tag: 'weight' });
   logSync('rappel', n > 0, n > 0 ? `Rappel de pesée envoyé (${n})` : 'Rappel de pesée : aucun envoi réussi');

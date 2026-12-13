@@ -20,7 +20,7 @@ async function req(method: string, p: string, body?: unknown) {
 }
 
 before(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'move-test-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'health-test-'));
   proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.ts'], {
     env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '', MEALIE_URL: '', MEALIE_TOKEN: '' },
     stdio: 'ignore',

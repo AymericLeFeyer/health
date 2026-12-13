@@ -103,7 +103,7 @@ export function Dashboard() {
 
           <Panel title="Indices du jour" accent={COLORS.hud}>
             <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-              <Gauge label="Move" value={pick('movement_index')} color="var(--activity)" size={gauge} />
+              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={gauge} />
               <Gauge label="Récup" value={pick('recovery_index')} color="var(--recovery)" size={gauge} />
               <Gauge label="Night" value={td?.sleep_score ?? null} color="var(--sleep)" size={gauge}
                 sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />

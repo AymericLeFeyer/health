@@ -80,7 +80,7 @@ export function PushPanel() {
 
   let hint: string | null = null;
   if (!window.isSecureContext) hint = 'Les notifications demandent une adresse en https.';
-  else if (isIOS() && !standalone()) hint = 'Sur iPhone : Partager → « Sur l’écran d’accueil », puis ouvre Move depuis l’icône et active les notifications ici.';
+  else if (isIOS() && !standalone()) hint = 'Sur iPhone : Partager → « Sur l’écran d’accueil », puis ouvre Health depuis l’icône et active les notifications ici.';
   else if (!supported()) hint = 'Ce navigateur ne gère pas les notifications push.';
 
   return (

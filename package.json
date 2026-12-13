@@ -1,5 +1,5 @@
 {
-  "name": "move",
+  "name": "health",
   "version": "1.0.0",
   "description": "Suivi personnel : bague Ultrahuman, sorties (Home Assistant), poids, corrélations et analyses Claude",
   "type": "module",

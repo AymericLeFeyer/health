@@ -1,4 +1,4 @@
-// Alimentation : repas planifiés dans Mealie (Bonap y écrit les kcal et la taille de portion), encas et boissons saisis dans Move.
+// Alimentation : repas planifiés dans Mealie (Bonap y écrit les kcal et la taille de portion), encas et boissons saisis dans Health.
 import { all, get, getSetting, logSync, run, setSetting, tx } from './db.ts';
 import { HttpError } from './http.ts';
 import { TZ } from './config.ts';

@@ -149,7 +149,7 @@ route('POST', '/api/test/home-assistant', async ({ body }) => {
 route('POST', '/api/test/notify', async () => {
   const s = settings();
   if (!s.ha_notify_service) throw bad('Aucun service de notification choisi');
-  await notify(s.ha_notify_service, 'Move', 'Notification de test : les rappels de pesée arriveront ici.');
+  await notify(s.ha_notify_service, 'Health', 'Notification de test : les rappels de pesée arriveront ici.');
   return { ok: true };
 });
 
@@ -171,7 +171,7 @@ route('POST', '/api/push/unsubscribe', ({ body }) => {
 });
 route('POST', '/api/push/test', async () => {
   if (!devices().length) throw bad('Aucun appareil abonné');
-  const n = await pushAll({ title: 'Move', body: 'Notification de test : les rappels arriveront ici.', url: '/', tag: 'test' });
+  const n = await pushAll({ title: 'Health', body: 'Notification de test : les rappels arriveront ici.', url: '/', tag: 'test' });
   if (!n) throw bad('Aucun envoi réussi (voir le journal)');
   return { sent: n };
 });

@@ -1,4 +1,4 @@
-// Alimentation : repas planifiés dans Mealie (via Bonap), encas et boissons saisis dans Move.
+// Alimentation : repas planifiés dans Mealie (via Bonap), encas et boissons saisis dans Health.
 // Toutes les valeurs sont des estimations : le but est de voir des tendances, pas de compter au gramme.
 
 export type PortionSize = 'small' | 'normal' | 'large';

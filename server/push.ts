@@ -15,7 +15,7 @@ export function vapid(): Vapid {
 /** Contact VAPID : l'adresse https de l'app (Apple refuse les sujets invalides). */
 function subject(): string {
   const o = getSetting<string>('push_origin') || PUBLIC_URL;
-  return o && /^https:\/\//.test(o) ? o : 'https://move.invalid';
+  return o && /^https:\/\//.test(o) ? o : 'https://health.invalid';
 }
 
 export interface Subscription { endpoint: string; keys: { p256dh: string; auth: string } }

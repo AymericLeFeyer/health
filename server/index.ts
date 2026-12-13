@@ -101,7 +101,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n  Move → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}\n  Données : ${DATA_DIR} · fuseau ${TZ}\n`);
+  console.log(`\n  Health → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}\n  Données : ${DATA_DIR} · fuseau ${TZ}\n`);
 });
 
 const stopScheduler = NO_SCHEDULER ? () => {} : startScheduler();

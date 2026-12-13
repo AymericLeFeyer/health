@@ -1,6 +1,6 @@
-// Service worker de Move : coquille hors ligne minimale et notifications push.
-const CACHE = 'move-shell-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/move.svg'];
+// Service worker de Health : coquille hors ligne minimale et notifications push.
+const CACHE = 'health-shell-v1';
+const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/health.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Move', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Health', {
     body: d.body || '',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
