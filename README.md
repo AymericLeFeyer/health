@@ -1,4 +1,27 @@
+<div align="center">
+
+<img src="web/public/health.svg" alt="" width="72" />
+
 # Health
+
+**Rends-toi compte de ton (manque de) mouvement.**<br/>
+Bague connectée, sorties, sommeil, alimentation et poids sur un seul tableau de bord, comparés à tes habitudes.
+
+[![Image Docker](https://github.com/aymericlefeyer/health/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/aymericlefeyer/health/actions/workflows/release.yml)
+![Node ≥ 24](https://img.shields.io/badge/node-%E2%89%A5%2024-417e38?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-2b4593?logo=typescript&logoColor=white)
+![Auto-hébergé](https://img.shields.io/badge/auto--h%C3%A9berg%C3%A9-SQLite%20%2B%20Docker-2f7a4d?logo=docker&logoColor=white)
+[![Vibe Design](https://img.shields.io/badge/Vibe%20Design-1.5.2-0ea5e9)](https://github.com/AymericLeFeyer/vibe-design)
+
+<br/>
+
+<img src=".github/assets/controle.png" alt="Centre de contrôle : scan corporel 3D avec les données de la journée, récap « En bref » et indices du jour" width="900" />
+
+<sub>Captures prises sur des données fictives (<code>npm run screenshots</code>).</sub>
+
+</div>
+
+## Ce que ça fait
 
 Tableau de bord personnel pour se rendre compte de son (manque de) mouvement :
 
@@ -14,6 +37,36 @@ Tableau de bord personnel pour se rendre compte de son (manque de) mouvement :
 
 Interface façon salle de contrôle, pensée pour ordinateur et téléphone. Au centre, un scan corporel 3D holographique (three.js) : chaque partie du corps porte ses données (tête = sommeil, cœur, ventre = alimentation, bague au doigt, jambes = mouvement, pieds = pas et sorties, socle = balance) ; survoler une étiquette ou le corps allume la zone, un clic ouvre son détail, et le corps glisse de côté pour rester visible. Les indices du jour ajoutent Pas, Dehors et Alimentation, calculés par rapport à tes habitudes : 50 = une journée comme d’habitude, le double ≈ 87 ; chaque encas coûte 10 points à l’indice d’alimentation.
 
+## Aperçu
+
+<table>
+<tr>
+<td width="50%"><img src=".github/assets/sommeil.png" alt="Sommeil : verdict de la nuit, moyennes, écrans avant de dormir et hypnogramme" /></td>
+<td width="50%"><img src=".github/assets/activite.png" alt="Activité : pas de la journée heure par heure, moyennes et pas par jour" /></td>
+</tr>
+<tr>
+<td><img src=".github/assets/sorties.png" alt="Sorties : temps dehors du jour, séries et calendrier façon git graph" /></td>
+<td><img src=".github/assets/controle-clair.png" alt="Centre de contrôle en thème clair" /></td>
+</tr>
+<tr>
+<td><img src=".github/assets/alimentation.png" alt="Alimentation : repas planifiés dans Bonap, encas et boissons, effet sur la nuit suivante" /></td>
+<td><img src=".github/assets/poids.png" alt="Poids : nouvelle pesée, IMC, objectif et courbe" /></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%"><img src=".github/assets/mobile-controle.png" alt="Centre de contrôle sur téléphone" /></td>
+<td valign="top">
+
+### Sur téléphone
+
+Le scan corporel passe en tête, les étiquettes se resserrent autour du corps et la navigation descend en bas de l’écran. Health s’installe comme une app (PWA) et envoie ses rappels en notification.
+
+</td>
+</tr>
+</table>
+
 ## Lancer en local
 
 ```bash
@@ -21,6 +74,8 @@ npm install
 npm run build
 npm start            # http://127.0.0.1:3000
 ```
+
+Captures du README : `npm run screenshots` crée une base de démonstration fictive dans un dossier temporaire (`server/seed.ts`, 6 mois de bague, sorties, repas, pesées et temps d’écran), lance le serveur sans synchro ni appel extérieur et photographie les pages avec Playwright dans `.github/assets/`.
 
 Développement : `npm run dev` (serveur) et `npm run dev:web` (interface Vite avec rechargement).
 

@@ -10,7 +10,8 @@
     "dev:web": "vite --config web/vite.config.ts",
     "build": "vite build --config web/vite.config.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
-    "typecheck": "tsc -p . && tsc -p web && tsc -p test"
+    "typecheck": "tsc -p . && tsc -p web && tsc -p test",
+    "screenshots": "npm run build && node --disable-warning=ExperimentalWarning scripts/screenshots.ts"
   },
   "engines": {
     "node": ">=24"
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.4",
     "@types/node": "^26.6.11",
@@ -39,7 +41,7 @@
     "tailwindcss": "^4.3.5",
     "three": "^0.187.0",
     "typescript": "^7.0.2",
-    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.5.1/vibe-design-1.5.1.tgz",
+    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.5.2/vibe-design-1.5.2.tgz",
     "vite": "^8.4.1"
   }
 }
