@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useStatus, useDays } from '@/lib/api';
 import { SetupHint, COLORS } from '@/components/ui';
-import { Gauge, Heatmap, Progress, Sparkline } from '@/components/charts';
+import { Heatmap, Progress, Sparkline } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { BodyScan } from '@/components/BodyScan';
 import { BriefStrip } from '@/components/Hud';
@@ -12,7 +12,7 @@ import { sleepEffects } from '@/lib/food';
 import { addDays } from '@shared/time';
 import { formatDuration, type Day } from '@shared/metrics';
 import { avgOf, dayIndices, series, SNACK_PENALTY, streaks } from '@/lib/derive';
-import { cx, DayBar, fmt, longDate, Notice, Panel, useDay, useMedia } from 'vibe-design';
+import { cx, DayBar, fmt, Indices, longDate, Notice, Panel, useDay, useMedia } from 'vibe-design';
 
 
 export function Dashboard() {
@@ -84,18 +84,26 @@ export function Dashboard() {
           </Panel>
 
           <Panel title="Indices du jour" accent={COLORS.hud}>
-            <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-              <Gauge label="Move" value={pick('movement_index')} color="var(--activity)" size={gauge} />
-              <Gauge label="Récup" value={pick('recovery_index')} color="var(--recovery)" size={gauge} />
-              <Gauge label="Night" value={td?.sleep_score ?? null} color="var(--sleep)" size={gauge}
-                sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />
-              <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={gauge}
-                sub={<span className="num">{fmt(td?.steps)}{idx3.steps.usual !== null && <span className="text-faint"> · hab. {fmt(idx3.steps.usual)}</span>}</span>} />
-              <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={gauge}
-                sub={<span className="num">{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}{idx3.outside.usual !== null && <span className="text-faint"> · hab. {formatDuration(idx3.outside.usual)}</span>}</span>} />
-              <Gauge label="Food" value={idx3.food.index} color="var(--food)" size={gauge}
-                sub={<span className="num">{fmt(td?.kcal_total)} kcal{td?.snacks ? <span className="text-faint"> · {td.snacks} encas (−{td.snacks * SNACK_PENALTY})</span> : null}</span>} />
-            </div>
+            <Indices size={gauge} items={[
+              { key: 'move', label: 'Move', value: pick('movement_index'), color: 'var(--activity)', title: 'Indice de mouvement',
+                explain: <><p>Le score de la bague Ultrahuman : la régularité de ton mouvement sur la journée (bouger souvent compte plus que tout faire d'un coup).</p>
+                  <p>{pick('movement_index') === null ? 'Pas encore remonté par la bague.' : <>Aujourd'hui <b>{fmt(pick('movement_index'))}</b> / 100{td?.active_minutes != null && <>, avec <b>{fmt(td.active_minutes)} min</b> actives</>}.</>}</p></> },
+              { key: 'recup', label: 'Récup', value: pick('recovery_index'), color: 'var(--recovery)', title: 'Indice de récupération',
+                explain: <><p>Le score de récupération de la bague : il croise la nuit, le pouls au repos et la variabilité cardiaque (VFC) par rapport à tes valeurs habituelles.</p>
+                  <p>{pick('recovery_index') === null ? 'Pas encore remonté par la bague.' : <>Aujourd'hui <b>{fmt(pick('recovery_index'))}</b> / 100 ; pouls au repos {fmt(pick('rhr'))} bpm, VFC {fmt(pick('hrv_avg'))} ms.</>}</p></> },
+              { key: 'night', label: 'Night', value: td?.sleep_score ?? null, color: 'var(--sleep)', title: 'Score de sommeil',
+                explain: <><p>Le score de la nuit donné par la bague : durée, sommeil profond et paradoxal, régularité et réveils.</p>
+                  <p>{td?.sleep_score == null ? 'La nuit n’est pas encore publiée.' : <>Cette nuit <b>{fmt(td.sleep_score)}</b> / 100 pour <b>{formatDuration(td.sleep_total_min)}</b> dormies, dont {formatDuration(td.sleep_deep_min)} de profond.</>}</p></> },
+              { key: 'pas', label: 'Pas', value: idx3.steps.index, color: 'var(--activity)', title: 'Indice des pas',
+                explain: <><p>Tes pas comparés à ta journée habituelle (médiane des 30 jours d'avant ; pour aujourd'hui, au même moment de la journée) : <b>50</b> = comme d'habitude, plus haut = plus que d'habitude. L'écart est lissé : le double de l'habitude donne environ 90, la moitié environ 10.</p>
+                  <p><b>{fmt(td?.steps)}</b> pas{idx3.steps.usual !== null && <>, habitude <b>{fmt(idx3.steps.usual)}</b></>}.</p></> },
+              { key: 'dehors', label: 'Dehors', value: idx3.outside.index, color: 'var(--outside)', title: 'Indice du dehors',
+                explain: <><p>Le temps passé dehors (d'après la présence à la maison) comparé à ton habitude des 30 jours d'avant, à la même part de la journée : <b>50</b> = comme d'habitude, même lissage que les pas.</p>
+                  <p><b>{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}</b> dehors{idx3.outside.usual !== null && <>, habitude <b>{formatDuration(idx3.outside.usual)}</b></>}.</p></> },
+              { key: 'food', label: 'Food', value: idx3.food.index, color: 'var(--food)', title: 'Indice alimentation',
+                explain: <><p>L'écart entre tes calories du jour et ton objectif (à défaut, ta journée habituelle), comparé à ton écart habituel : plus proche que d'habitude = plus haut. Puis <b>−{SNACK_PENALTY}</b> points par encas.</p>
+                  <p><b>{fmt(td?.kcal_total)} kcal</b>{idx3.food.usual !== null && <> pour une référence de <b>{fmt(idx3.food.usual)}</b></>}{td?.snacks ? <>, {td.snacks} encas (−{td.snacks * SNACK_PENALTY})</> : null}.</p></> },
+            ]} />
           </Panel>
         </div>
       </div>

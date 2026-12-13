@@ -12,7 +12,7 @@ export const NAV: NavItem[] = [
   { to: '/poids', label: 'Poids', icon: Scale, mobile: 'header' },
   { to: '/correlations', label: 'Corrélations', icon: Waypoints, mobile: 'header' },
   { to: '/analyse', label: 'Analyse IA', icon: BrainCircuit, mobile: 'header' },
-  { to: '/reglages', label: 'Réglages', icon: Settings, mobile: 'header' },
+  { to: '/reglages', label: 'Réglages', icon: Settings, mobile: 'header', bottom: true },
 ];
 
 /** Synchro immédiate de la bague, de la présence, des repas et du temps d'écran ; seule la bague fait échouer le rafraîchissement. */
