@@ -200,3 +200,33 @@ test('caféine restante au coucher (demi-vie 5 h)', () => {
   assert.equal(caffeineAt([{ hour: 23.5, caffeine: 100 }], 23), 0); // pris après le coucher : ignoré
   assert.deepEqual(estimateIntake('coffee', 'large'), { kcal: 3, caffeine: 128 });
 });
+
+import { screenFields, screenGapText, sleepOnset } from '../shared/screen.ts';
+
+test('écrans : du dernier écran à l’endormissement', () => {
+  const tz = 'Europe/Paris';
+  const at = (iso: string) => Date.parse(iso);
+  // écrans coupés à 23:00, au lit à 23:40, endormi à 23:55 (premier segment hors éveil), réveil 07:30
+  const prev = { date: '2026-01-09', total_min: 300, by_category: {}, night_off: at('2026-01-09T22:00:00Z'), night_on: at('2026-01-10T07:00:00Z') };
+  const day = { date: '2026-01-10', total_min: 120, by_category: { jeu: 60 }, night_off: null, night_on: null };
+  const ring = {
+    bedtime_start: at('2026-01-09T22:40:00Z') / 1000, bedtime_end: at('2026-01-10T06:30:00Z') / 1000,
+    hypnogram: [[at('2026-01-09T22:40:00Z') / 1000, at('2026-01-09T22:55:00Z') / 1000, 'awake'], [at('2026-01-09T22:55:00Z') / 1000, at('2026-01-10T06:30:00Z') / 1000, 'light_sleep']] as [number, number, string][],
+  };
+  assert.equal(sleepOnset(ring), at('2026-01-09T22:55:00Z') / 1000);
+  const f = screenFields(day, prev, ring, tz);
+  assert.equal(f.screen_min, 120);
+  assert.equal(f.screen_off_hour, 23);
+  assert.equal(f.sleep_onset_hour, 23 + 55 / 60);
+  assert.equal(f.screen_to_sleep_min, 55);
+  // après minuit : 0 h 30 → 24.5 ; écran encore allumé après l'endormissement → écart négatif
+  const late = screenFields(day, { ...prev, night_off: at('2026-01-09T23:30:00Z') }, ring, tz);
+  assert.equal(late.screen_off_hour, 24.5);
+  assert.equal(late.screen_to_sleep_min, -35);
+  assert.equal(screenGapText(late.screen_to_sleep_min), 'écran jusqu’à l’endormissement');
+  assert.equal(screenGapText(70), '1 h 10 sans écran avant de dormir');
+  // extinction après le réveil (données incomplètes) : ignorée ; pas de bague : pas d'écart
+  assert.equal(screenFields(day, { ...prev, night_off: at('2026-01-10T08:00:00Z') }, ring, tz).screen_off_hour, null);
+  assert.equal(screenFields(day, prev, undefined, tz).screen_to_sleep_min, null);
+  assert.equal(screenFields(undefined, undefined, ring, tz).screen_min, null);
+});

@@ -2,14 +2,15 @@
 // bague au doigt, jambes = mouvement, pieds = pas et sorties, socle = balance). Survol ou clic : une fenêtre HUD avec le détail.
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Footprints, Gem, HeartPulse, Moon, Scale, Trees, Utensils, Zap } from 'lucide-react';
+import { Footprints, Gem, HeartPulse, Monitor, Moon, Scale, Trees, Utensils, Zap } from 'lucide-react';
 import type { Anchor, Projected } from '@/components/Body3D';
 import { HudPop, HudStat, StatusDot, useDismiss } from '@/components/Hud';
 import { InsightCard, useActivityInsight, useFoodInsight, useOutingsInsight, useRecoveryInsight, useWeightInsight } from '@/components/Insight';
 import { NightVerdict, useNightVerdict, VERDICT_TONE } from '@/components/NightVerdict';
 import { RingInsights } from '@/components/RingInsights';
 import { DayStrip, HourBars } from '@/components/charts';
-import { useStatus } from '@/lib/api';
+import { useScreenDay, useStatus } from '@/lib/api';
+import { SCREEN_CATEGORIES } from '@shared/screen';
 import type { Insight, Tone } from '@/lib/insights';
 import { bmi, bmiLabel } from '@/lib/derive';
 import { addDays } from '@shared/time';
@@ -18,7 +19,7 @@ import { cx, fmt } from 'vibe-design';
 
 const Body3D = lazy(() => import('@/components/Body3D'));
 
-type Key = 'sleep' | 'heart' | 'ring' | 'food' | 'movement' | 'steps' | 'outside' | 'weight';
+type Key = 'sleep' | 'screen' | 'heart' | 'ring' | 'food' | 'movement' | 'steps' | 'outside' | 'weight';
 type Zone = {
   key: Key; label: string; icon: typeof Moon; color: string; side: 'left' | 'right'; top: number;
   anchor: Anchor; parts: string[]; short?: string; value: string; sub?: string; tone: Tone; body: ReactNode; link?: string;
@@ -98,6 +99,10 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           </div>
           <NightVerdict foodDate={date ? addDays(date, -1) : undefined} />
         </> },
+      { key: 'screen', label: 'Écrans', icon: Monitor, color: 'var(--screen)', side: 'right', top: 4, anchor: { at: [0.036, 1.68, 0.092] }, parts: ['head'],
+        value: formatDuration(td?.screen_min), sub: td?.screen_off_hour != null ? `écrans off ${formatClock(td.screen_off_hour)}` : undefined,
+        tone: td?.screen_min == null ? 'none' : td.screen_to_sleep_min != null && td.screen_to_sleep_min < 20 ? 'warn' : 'ok',
+        body: <ScreenBody date={date} td={td} /> },
       { key: 'heart', label: 'Cœur', icon: HeartPulse, color: 'var(--recovery)', side: 'right', top: 18, anchor: { at: [0.07, 1.33, 0.12] }, parts: ['chest'],
         value: num(td?.hr_last ?? pick('rhr'), ' bpm'), sub: `VFC ${num(pick('hrv_avg'), ' ms')}`, tone: fromInsight(recovery), link: '/sommeil',
         body: <>
@@ -305,4 +310,33 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
       )}
     </div>
   );
+}
+
+/** Temps d'écran du jour : total, fin des écrans la veille, et au clic quelques détails (catégories, apps, appareils). */
+function ScreenBody({ date, td }: { date?: string; td?: Day }) {
+  const { data: d, isError } = useScreenDay(date);
+  const cats = d ? Object.entries(d.by_category).filter(([, m]) => m >= 1).slice(0, 4) : [];
+  const max = Math.max(1, ...cats.map(([, m]) => m));
+  const gap = td?.screen_to_sleep_min;
+  return <>
+    <div className="mb-3 grid grid-cols-3 gap-2">
+      <HudStat label="Aujourd’hui" value={formatDuration(d?.total_min ?? td?.screen_min)} color="var(--screen)" />
+      <HudStat label="Écrans off (nuit)" value={formatClock(td?.screen_off_hour)} />
+      <HudStat label="Avant sommeil" value={gap == null ? '—' : gap <= 5 ? '0 min' : formatDuration(gap)} />
+    </div>
+    {cats.length > 0 && <div className="space-y-1">
+      {cats.map(([k, m]) => (
+        <div key={k} className="grid grid-cols-[88px_1fr_52px] items-center gap-2 text-[11.5px]">
+          <span className="truncate text-muted">{SCREEN_CATEGORIES[k] ?? k}</span>
+          <span className="h-1.5 rounded-full bg-[var(--screen)]" style={{ width: `${Math.max(4, (m / max) * 100)}%`, opacity: 0.4 + 0.6 * (m / max) }} />
+          <span className="num text-right">{formatDuration(m)}</span>
+        </div>
+      ))}
+    </div>}
+    {d && d.top.length > 0 && <div className="mt-2.5 text-[11.5px] text-muted">Top : {d.top.map((a) => <span key={a.name}><span className="text-text">{a.name}</span> {formatDuration(a.min)}</span>).reduce<ReactNode[]>((acc, x, i) => (i ? [...acc, ' · ', x] : [x]), [])}</div>}
+    {d && d.devices.length > 0 && <div className="mt-1 text-[11px] text-faint">{d.devices.slice(0, 4).map((x) => `${x.name} ${formatDuration(x.min)}`).join(' · ')}</div>}
+    {isError && <p className="text-[11.5px] text-muted">Détail indisponible (Screen Time injoignable).</p>}
+    {gap != null && <p className="mt-2 text-[11.5px] text-muted">{gap <= 5 ? 'Écran jusqu’à l’endormissement la nuit dernière.' : `${formatDuration(gap)} sans écran avant de t’endormir la nuit dernière.`}</p>}
+    {d?.url && <a href={d.url} target="_blank" rel="noreferrer" className="label mt-3 inline-block hover:text-hud" style={{ color: 'var(--screen)' }}>ouvrir Screen Time →</a>}
+  </>;
 }

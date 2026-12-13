@@ -22,7 +22,7 @@ async function req(method: string, p: string, body?: unknown) {
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'health-test-'));
   proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.ts'], {
-    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '', MEALIE_URL: '', MEALIE_TOKEN: '' },
+    env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', DATA_DIR: dir, MOVE_NO_SCHEDULER: '1', UH_TOKEN: '', HA_URL: '', HA_TOKEN: '', ANTHROPIC_API_KEY: '', MEALIE_URL: '', MEALIE_TOKEN: '', SCREENTIME_URL: '' },
     stdio: 'ignore',
   });
   for (let i = 0; i < 50; i++) {
@@ -122,4 +122,14 @@ test('alimentation : encas et boissons, résumé dans les journées, Mealie non 
   assert.equal(st.body.mealie_token, '••••9876');
   assert.equal(st.body.mealie_url, 'http://mealie.invalid:9000');
   assert.equal((st.body.configured as Record<string, boolean>).mealie, true);
+});
+
+test('temps d’écran : non configuré, la synchro et le détail répondent 400 ; les journées gardent leurs champs vides', async () => {
+  assert.equal((await req('POST', '/api/sync/screentime', {})).status, 400);
+  assert.equal((await req('GET', '/api/screen/day?date=2026-01-01')).status, 400);
+  assert.equal((await req('POST', '/api/test/screentime', { url: 'pas une adresse' })).status, 400);
+  const st = await req('GET', '/api/status');
+  assert.equal((st.body as unknown as { sources: { screentime: { configured: boolean } } }).sources.screentime.configured, false);
+  const days = (await req('GET', '/api/days?from=2026-01-01&to=2026-01-02')).body as unknown as { screen_min: number | null }[];
+  assert.equal(days[0].screen_min, null);
 });
