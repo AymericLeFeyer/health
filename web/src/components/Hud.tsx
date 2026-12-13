@@ -5,8 +5,7 @@ import type { Tone } from '@/lib/insights';
 import { ICON, InsightCard, useActivityInsight, useFoodInsight, useOutingsInsight, useRecoveryInsight } from '@/components/Insight';
 import { NightVerdict, useNightVerdict, VERDICT_TONE } from '@/components/NightVerdict';
 import { addDays } from '@shared/time';
-import { cx } from '@/lib/format';
-import { useMedia } from '@/components/ui';
+import { cx, useMedia } from 'vibe-design';
 
 /** Rouge, jaune, vert : « normal » compte comme vert. */
 export const STATUS: Record<Tone, string> = { good: 'var(--good)', ok: 'var(--good)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--faint)' };

@@ -1,14 +1,15 @@
 // Sommeil : score, durée et phases, horaires, VFC/FC nocturnes, hypnogramme de la dernière nuit.
 import { useDays, useStatus } from '@/lib/api';
-import { DayBar, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
-import { Lines, useWidth } from '@/components/charts';
+import { SetupHint, COLORS } from '@/components/ui';
+import { Lines } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { NightVerdict } from '@/components/NightVerdict';
 import { RecoveryInsight } from '@/components/Insight';
 import { addDays } from '@shared/time';
-import { dayLabel, fmt, formatClock, formatDuration, cx } from '@/lib/format';
+import { formatClock, formatDuration } from '@/lib/format';
 import { avgOf, series } from '@/lib/derive';
 import type { Day } from '@shared/metrics';
+import { cx, DayBar, dayLabel, Empty, fmt, PageHeader, Panel, PeriodPicker, rangeFor, Stat, useDay, usePeriod, useWidth } from 'vibe-design';
 
 const STAGES = [
   { key: 'sleep_deep_min', label: 'Profond', color: 'var(--sleep-deep)' },
@@ -32,12 +33,12 @@ export function SleepPage() {
   const night = nights.find((d) => d.date === day.selected);
   const dates = days.map((d) => d.date);
   const bt = series(nights, 'bedtime_hour').filter((v): v is number => v !== null);
+  const gaps = nights.filter((d) => d.screen_to_sleep_min != null);
   const sd = bt.length > 1 ? Math.sqrt(bt.reduce((a, v) => a + (v - bt.reduce((x, y) => x + y, 0) / bt.length) ** 2, 0) / bt.length) * 60 : null;
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Sommeil" />
-      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <DayBar day={day} kicker="Sommeil" right={<PeriodPicker value={period} onChange={setPeriod} />} />
       <div className="grid gap-2 md:grid-cols-2 [&>*]:min-w-0">
         <NightVerdict foodDate={day.selected ? addDays(day.selected, -1) : undefined} label="La nuit" />
         <RecoveryInsight date={day.selected} />
@@ -49,6 +50,14 @@ export function SleepPage() {
         <Stat label="Coucher moyen" value={formatClock(avgOf(nights, 'bedtime_hour'))} color={COLORS.sleep} sub={sd !== null ? `régularité ± ${Math.round(sd)} min` : undefined} />
         <Stat label="Lever moyen" value={formatClock(avgOf(nights, 'wake_hour'))} color={COLORS.sleep} />
       </div>
+      {gaps.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="Fin des écrans moyenne" value={formatClock(avgOf(gaps, 'screen_off_hour'))} color={COLORS.screen} sub="dernier écran avant la nuit" />
+          <Stat label="Endormissement moyen" value={formatClock(avgOf(gaps, 'sleep_onset_hour'))} color={COLORS.sleep} sub="mesuré par la bague" />
+          <Stat label="Sans écran avant de dormir" value={formatDuration(avgOf(gaps, 'screen_to_sleep_min'))} color={COLORS.screen} sub={`moyenne sur ${gaps.length} nuit${gaps.length > 1 ? 's' : ''}`} />
+          <Stat label="Écran jusqu’au coucher" value={`${gaps.filter((d) => d.screen_to_sleep_min! < 20).length}/${gaps.length}`} color={COLORS.screen} sub="nuits à moins de 20 min" />
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Panel title={day.selected ? `Nuit du ${dayLabel(addDays(day.selected, -1), { weekday: 'short', day: 'numeric' })} au ${dayLabel(day.selected, { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Nuit'} accent={COLORS.sleep}
@@ -81,6 +90,7 @@ export function SleepPage() {
         </Panel>
         <Panel title="Horaires" accent={COLORS.sleep}>
           <Lines dates={dates} format={formatClock} series={[
+            { key: 'e', label: 'Fin des écrans', color: 'var(--screen)', values: series(days, 'screen_off_hour') },
             { key: 'b', label: 'Coucher', color: 'var(--sleep)', values: series(days, 'bedtime_hour') },
           ]} />
           <Lines dates={dates} height={130} format={formatClock} series={[

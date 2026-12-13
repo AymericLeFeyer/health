@@ -12,9 +12,9 @@ import { DayStrip, HourBars } from '@/components/charts';
 import { useStatus } from '@/lib/api';
 import type { Insight, Tone } from '@/lib/insights';
 import { bmi, bmiLabel } from '@/lib/derive';
-import { cx, fmt } from '@/lib/format';
 import { addDays } from '@shared/time';
 import { formatClock, formatDuration, type Day } from '@shared/metrics';
+import { cx, fmt } from 'vibe-design';
 
 const Body3D = lazy(() => import('@/components/Body3D'));
 

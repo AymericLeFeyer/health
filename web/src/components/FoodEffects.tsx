@@ -1,6 +1,6 @@
 // Liste « habitude → nuit suivante » : moyenne de la mesure après les jours avec et sans.
 import type { Effect } from '@/lib/food';
-import { cx, fmt } from '@/lib/format';
+import { cx, fmt } from 'vibe-design';
 
 export function FoodEffects({ effects, format = (v) => fmt(v), better = 1, compact = false }: {
   effects: Effect[]; format?: (v: number) => string; better?: 1 | -1; compact?: boolean;

@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { CheckCircle2, CircleDashed, RefreshCw } from 'lucide-react';
 import { api, useSettings, type Settings, type SyncLog } from '@/lib/api';
-import { PageHeader, Panel, COLORS, ThemePicker } from '@/components/ui';
-import { cx } from '@/lib/format';
+import { COLORS } from '@/components/ui';
 import { PushPanel } from '@/components/PushPanel';
+import { cx, PageHeader, Panel, ThemePicker } from 'vibe-design';
 
 type Form = Partial<Settings>;
 const MODELS = [
@@ -144,6 +144,18 @@ export function SettingsPage() {
             <button className="btn" onClick={() => action('/api/sync/mealie', {}, (r) => `${(r as { meals: number }).meals} repas synchronisés`)}><RefreshCw size={14} />Synchroniser</button>
           </Row>
           <p className="mt-2 text-xs text-muted">Health lit les repas planifiés et les kcal par portion calculées par Bonap (tag calorie-N), toutes les 30 minutes ou à la demande. Il ne modifie que la taille de portion d’un repas, comme Bonap.</p>
+        </Panel>
+
+        <Panel title="Temps d’écran (Screen Time)" accent={COLORS.screen} right={<Ok on={s.configured.screentime} />}>
+          <Field label="Adresse de Screen Time" hint="L’app Screen Time (iPhone, iPad, Mac, console, Plex)." locked={locked('screentime_url')}>
+            <input value={f.screentime_url ?? ''} onChange={(e) => set('screentime_url', e.target.value)} placeholder="https://screentime.example.fr" className="w-full num" />
+          </Field>
+          <Row>
+            <button className="btn btn-primary" onClick={() => save.mutate(['screentime_url'])}>Enregistrer</button>
+            <button className="btn" onClick={() => action('/api/test/screentime', { url: f.screentime_url }, (r) => `Connexion réussie ✓ (${(r as { devices: number }).devices} appareils)`)}>Tester</button>
+            <button className="btn" onClick={() => action('/api/sync/screentime', { full: true }, (r) => `${(r as { days: number }).days} jours synchronisés`)}><RefreshCw size={14} />Synchroniser</button>
+          </Row>
+          <p className="mt-2 text-xs text-muted">Health relit le temps d’écran toutes les 30 minutes : total de la journée, et l’heure du dernier écran le soir, comparée à l’endormissement mesuré par la bague. Pas d’indice du jour : c’est une info, et un suspect possible quand la nuit est moins bonne.</p>
         </Panel>
 
         <Panel title="Profil & objectifs" accent={COLORS.body}>

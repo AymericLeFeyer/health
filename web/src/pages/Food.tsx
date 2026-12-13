@@ -5,15 +5,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Coffee, Cookie, CupSoda, Droplets, Plus, RefreshCw, Trash2, Zap } from 'lucide-react';
 import { api, useDays, useFood, useStatus } from '@/lib/api';
-import { COLORS, DayBar, Empty, Notice, PageHeader, Panel, PeriodPicker, rangeFor, useDay, usePeriod } from '@/components/ui';
+import { COLORS } from '@/components/ui';
 import { Bars, Progress } from '@/components/charts';
 import { FoodEffects } from '@/components/FoodEffects';
 import { NightVerdict } from '@/components/NightVerdict';
 import { FoodInsight } from '@/components/Insight';
 import { nowTime, sleepEffects } from '@/lib/food';
-import { ago, cx, fmt, longDate } from '@/lib/format';
 import { addDays } from '@shared/time';
 import { formatMetric } from '@shared/metrics';
+import { ago, cx, DayBar, Empty, fmt, longDate, Notice, PageHeader, Panel, PeriodPicker, rangeFor, useDay, usePeriod } from 'vibe-design';
 import {
   ENTRY_LABELS, ENTRY_ORDER, INTAKE_KIND, INTAKE_KINDS, PORTION_FACTORS, PORTION_LABELS, PORTIONS,
   estimateIntake, intakeDay, type Meal, type PortionSize,
@@ -70,12 +70,13 @@ export function FoodPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Alimentation" right={
+      <DayBar day={day} kicker="Alimentation" right={<>
         <button className="btn" onClick={() => sync.mutate()} disabled={sync.isPending || !status?.mealie} title="Relire les repas planifiés dans Bonap">
           <RefreshCw size={14} className={sync.isPending ? 'animate-spin' : ''} />Bonap
           {status?.sync.mealie && <span className="text-[11px] text-faint">{ago(status.sync.mealie.at)}</span>}
         </button>
-      } />
+        <PeriodPicker value={period} onChange={setPeriod} />
+      </>} />
 
       {status && !status.mealie && (
         <Notice action={<Link to="/reglages" className="btn btn-primary">Configurer</Link>}>
@@ -83,7 +84,6 @@ export function FoodPage() {
         </Notice>
       )}
 
-      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
 
       <div className="grid gap-2 md:grid-cols-2 [&>*]:min-w-0">
         <FoodInsight date={selected} />

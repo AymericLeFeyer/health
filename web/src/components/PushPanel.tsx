@@ -4,7 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Bell, BellOff, Send } from 'lucide-react';
 import { api } from '@/lib/api';
-import { Panel, COLORS } from '@/components/ui';
+import { COLORS } from '@/components/ui';
+import { Panel } from 'vibe-design';
 
 interface PushInfo { key: string; devices: { endpoint: string; label: string; created_at: number }[] }
 

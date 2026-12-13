@@ -1,5 +1,6 @@
 // Catalogue des mesures suivies : type des données d'un jour et description de chaque indicateur.
 import type { FoodDay } from './food.ts';
+import type { ScreenFields } from './screen.ts';
 
 /** Mesures extraites de la bague pour une journée locale. Le sommeil d'un jour J est la nuit de J-1 à J. */
 export interface RingDay {
@@ -69,7 +70,7 @@ export const emptyRingDay = (): RingDay => ({
 });
 
 /** Une journée complète telle que servie à l'interface. */
-export interface Day extends Partial<RingDay>, Partial<FoodDay> {
+export interface Day extends Partial<RingDay>, Partial<FoodDay>, Partial<ScreenFields> {
   date: string;
   has_ring: boolean;
   outside_min: number | null;
@@ -80,7 +81,7 @@ export interface Day extends Partial<RingDay>, Partial<FoodDay> {
   wake_hour: number | null;
 }
 
-export type Category = 'activité' | 'sommeil' | 'récupération' | 'sorties' | 'corps' | 'alimentation';
+export type Category = 'activité' | 'sommeil' | 'récupération' | 'sorties' | 'corps' | 'alimentation' | 'écrans';
 
 export interface MetricDef {
   key: string;
@@ -125,6 +126,9 @@ export const METRICS: MetricDef[] = [
   { key: 'sleep_rhr', label: 'FC nocturne', unit: 'bpm', category: 'sommeil', better: -1 },
   { key: 'bedtime_hour', label: 'Heure du coucher', unit: '', category: 'sommeil', better: 0, clock: true },
   { key: 'wake_hour', label: 'Heure du lever', unit: '', category: 'sommeil', better: 0, clock: true },
+  { key: 'screen_off_hour', label: 'Extinction des écrans', short: 'Écrans off', unit: '', category: 'sommeil', better: 0, clock: true, help: 'Dernier écran avant la nuit (Screen Time : iPhone, iPad, Mac, console, Plex).' },
+  { key: 'screen_to_sleep_min', label: 'Sans écran avant de dormir', short: 'Écran → sommeil', unit: 'min', category: 'sommeil', better: 1, duration: true, help: 'Du dernier écran à l’endormissement mesuré par la bague.' },
+  { key: 'screen_min', label: 'Temps d’écran', short: 'Écrans', unit: 'min', category: 'écrans', better: -1, duration: true, help: 'Tous appareils confondus, sans double compte (Screen Time).' },
   { key: 'weight', label: 'Poids', unit: 'kg', category: 'corps', better: 0, digits: 1 },
   { key: 'kcal_total', label: 'Calories', short: 'Kcal', unit: 'kcal', category: 'alimentation', better: 0, help: 'Estimation : repas planifiés dans Bonap (taille de portion comprise) + encas et boissons.' },
   { key: 'kcal_extra', label: 'Kcal hors repas', short: 'Encas', unit: 'kcal', category: 'alimentation', better: -1 },

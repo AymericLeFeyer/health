@@ -1,13 +1,14 @@
 // Sorties : temps passé hors de chez soi (Home Assistant), calendrier, frises horaires, jours de semaine.
 import { useMemo } from 'react';
 import { useDays, useStatus } from '@/lib/api';
-import { DayBar, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePeriod, rangeFor, Empty, COLORS } from '@/components/ui';
+import { SetupHint, COLORS } from '@/components/ui';
 import { Bars, DayStrip, Heatmap } from '@/components/charts';
-import { dayLabel, fmt, formatClock, formatDuration } from '@/lib/format';
+import { formatClock, formatDuration } from '@/lib/format';
 import { avgOf, streaks } from '@/lib/derive';
 import { addDays, weekday } from '@shared/time';
 import { mean } from '@shared/stats';
 import { OutingsInsight } from '@/components/Insight';
+import { DayBar, dayLabel, Empty, fmt, PageHeader, Panel, PeriodPicker, rangeFor, Stat, useDay, usePeriod } from 'vibe-design';
 
 const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
@@ -36,9 +37,8 @@ export function OutingsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Sorties" />
       <SetupHint status={status} need={['presence']} />
-      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <DayBar day={day} kicker="Sorties" right={<PeriodPicker value={period} onChange={setPeriod} />} />
       <OutingsInsight date={day.selected} />
 
       <Panel title={day.isToday ? 'Journée en cours' : 'Ce jour-là'} accent={COLORS.outside}>

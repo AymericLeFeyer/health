@@ -1,33 +1,12 @@
 // Graphiques SVG faits main : cadran, calendrier (« git graph »), barres, courbes, nuage de points, frise 24 h.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { cx, dayLabel, shortDate } from '@/lib/format';
+import { useState, type ReactNode } from 'react';
 import { regression } from '@shared/stats';
 import { weekday, addDays } from '@shared/time';
-
-/** Largeur disponible du conteneur (suivie au redimensionnement). */
-export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-  const ref = useRef<T>(null);
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.floor(e.contentRect.width)));
-    ro.observe(ref.current);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, w];
-}
+import { cx, dayLabel, shortDate, TipBox, useWidth } from 'vibe-design';
 
 interface Tip { x: number; y: number; content: ReactNode }
-function Tooltip({ tip, width }: { tip: Tip | null; width: number }) {
-  if (!tip) return null;
-  const left = Math.min(Math.max(tip.x, 70), Math.max(70, width - 70));
-  return (
-    <div className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-hud/40 bg-overlay/95 px-2.5 py-1.5 text-xs shadow-lg shadow-black/30"
-      style={{ left, top: tip.y - 8 }}>
-      {tip.content}
-    </div>
-  );
-}
+/** Infobulle des graphiques : celle de Vibe Design. */
+const Tooltip = ({ tip, width }: { tip: Tip | null; width: number }) => (tip ? <TipBox x={tip.x} y={tip.y} width={width}>{tip.content}</TipBox> : null);
 
 // ── Cadran circulaire (score sur 100, ou valeur / objectif) ─────────────
 export function Gauge({ value, max = 100, color, size = 132, label, display, sub }: {

@@ -6,8 +6,8 @@ import Markdown from 'react-markdown';
 import { toast } from 'sonner';
 import { BrainCircuit, ChevronDown, Square, Trash2 } from 'lucide-react';
 import { api, useSettings } from '@/lib/api';
-import { PageHeader, Panel, Notice, Empty, COLORS } from '@/components/ui';
-import { cx } from '@/lib/format';
+import { COLORS } from '@/components/ui';
+import { cx, Empty, Notice, PageHeader, Panel } from 'vibe-design';
 
 interface Preset { id: string; label: string; days: number; question: string }
 interface Analysis { id: number; created_at: number; question: string; days: number; model: string; response: string; input_tokens: number | null; output_tokens: number | null }

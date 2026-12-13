@@ -1,12 +1,13 @@
 // Activité : pas, indice de mouvement, minutes actives, inactivité, profil horaire.
 import { useMemo } from 'react';
 import { useDays, useStatus } from '@/lib/api';
-import { DayBar, Empty, PageHeader, Panel, PeriodPicker, Stat, SetupHint, useDay, usePeriod, rangeFor, COLORS } from '@/components/ui';
+import { SetupHint, COLORS } from '@/components/ui';
 import { Bars, Lines, Progress } from '@/components/charts';
-import { fmt, formatDuration } from '@/lib/format';
+import { formatDuration } from '@/lib/format';
 import { avgOf, series, streaks } from '@/lib/derive';
 import { rolling } from '@shared/stats';
 import { ActivityInsight } from '@/components/Insight';
+import { DayBar, Empty, fmt, PageHeader, Panel, PeriodPicker, rangeFor, Stat, useDay, usePeriod } from 'vibe-design';
 
 export function ActivityPage() {
   const { data: status } = useStatus();
@@ -32,9 +33,8 @@ export function ActivityPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Activité" />
       <SetupHint status={status} need={['ring']} />
-      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <DayBar day={day} kicker="Activité" right={<PeriodPicker value={period} onChange={setPeriod} />} />
       <ActivityInsight date={day.selected} />
 
       <Panel title={day.isToday ? 'Journée en cours' : 'Ce jour-là'} accent={COLORS.activity}>

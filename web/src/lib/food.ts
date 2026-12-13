@@ -71,7 +71,12 @@ export interface NightVerdict {
   /** Ce que disent les autres nuits : « chez toi, −6 points en moyenne après de la caféine l'après-midi (14 nuits). » */
   evidence: string | null;
   logged: boolean;
+  /** Dernier écran avant la nuit, endormissement, et l'écart en minutes (Screen Time × bague). */
+  screen: { off: number | null; onset: number | null; gap: number | null };
 }
+
+/** En dessous de cet écart entre le dernier écran et l'endormissement, l'écran devient un suspect. */
+export const SCREEN_GAP_MIN = 20;
 
 const BAD = -5, GOOD = 5;
 const joinFr = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} et ${xs[xs.length - 1]}`);
@@ -126,6 +131,14 @@ export function nightVerdict(opts: {
     suspects.push({ key: 'bed', title: `Couché à ${formatClock(bedtime)}`, detail: `${late >= 90 ? `${Math.round(late / 30) / 2} h` : `${late} min`} plus tard que d’habitude (${formatClock(usualBed)})`, cause: 'du coucher tardif', weight: late / 2,
       test: (_p, n) => (n.bedtime_hour == null ? null : n.bedtime_hour - usualBed >= 0.75), what: 'un coucher tardif' });
   }
+  // écrans jusqu'au moment de dormir (Screen Time)
+  const gap = night?.screen_to_sleep_min ?? null;
+  if (gap !== null && gap < SCREEN_GAP_MIN && night?.screen_off_hour != null) {
+    suspects.push({ key: 'screen', title: `Écran jusqu’à ${formatClock(night.screen_off_hour)}`,
+      detail: gap <= 5 ? 'jusqu’à l’endormissement : lumière et stimulation retardent le sommeil' : `seulement ${gap} min sans écran avant de t’endormir`,
+      cause: 'des écrans jusqu’au coucher', weight: 30 - Math.max(0, gap),
+      test: (_p, n) => (n.screen_to_sleep_min == null ? null : n.screen_to_sleep_min < SCREEN_GAP_MIN), what: 'des écrans jusqu’au coucher' });
+  }
   const stepGoal = opts.goals?.steps ?? 7000;
   if (fd?.steps != null && fd.date < today && fd.steps < stepGoal * 0.4) {
     suspects.push({ key: 'calm', title: 'Journée très calme', detail: `${Math.round(fd.steps).toLocaleString('fr-FR')} pas la veille, objectif ${stepGoal.toLocaleString('fr-FR')}`, cause: 'du manque d’activité dans la journée', weight: 25,
@@ -171,5 +184,6 @@ export function nightVerdict(opts: {
       : `Sur tes autres nuits, ${sp.what} ne fait pas baisser le score (${d > 0 ? '+' : ''}${d}, ${w.length} nuits avec) : la cause est peut-être ailleurs.`;
     break;
   }
-  return { state, score, usual, delta, bedtime, bedtimeMeasured, caffeineAtBed, suspects, headline, evidence, logged };
+  const screen = { off: night?.screen_off_hour ?? null, onset: night?.sleep_onset_hour ?? null, gap };
+  return { state, score, usual, delta, bedtime, bedtimeMeasured, caffeineAtBed, suspects, headline, evidence, logged, screen };
 }

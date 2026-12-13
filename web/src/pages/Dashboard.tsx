@@ -1,9 +1,8 @@
 // Centre de contrôle : la journée en cours, la silhouette 3D, et les tendances longues.
 import { useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { useStatus, useDays } from '@/lib/api';
-import { Panel, Notice, SetupHint, COLORS, useMedia } from '@/components/ui';
+import { SetupHint, COLORS } from '@/components/ui';
 import { Gauge, Heatmap, Progress, Sparkline } from '@/components/charts';
 import { RingInsights } from '@/components/RingInsights';
 import { BodyScan } from '@/components/BodyScan';
@@ -12,8 +11,8 @@ import { FoodEffects } from '@/components/FoodEffects';
 import { sleepEffects } from '@/lib/food';
 import { addDays } from '@shared/time';
 import { formatDuration, type Day } from '@shared/metrics';
-import { fmt, longDate, cx } from '@/lib/format';
 import { avgOf, dayIndices, series, SNACK_PENALTY, streaks } from '@/lib/derive';
+import { cx, DayBar, fmt, longDate, Notice, Panel, useDay, useMedia } from 'vibe-design';
 
 
 export function Dashboard() {
@@ -22,14 +21,11 @@ export function Dashboard() {
   const from = today ? addDays(today, -181) : undefined;
   const { data: days = [] } = useDays(from, today);
   // Jour affiché (?jour=AAAA-MM-JJ), borné à la fenêtre chargée ; aujourd'hui par défaut.
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('jour');
-  const selected = today && from && asked && asked >= from && asked < today ? asked : today;
-  const isToday = selected === today;
+  const day = useDay(today, from);
+  const { selected, isToday } = day;
   const idx = selected ? days.findIndex((d) => d.date === selected) : -1;
   const td = (idx >= 0 ? days[idx] : undefined) as Day | undefined;
   const yd = (idx > 0 ? days[idx - 1] : undefined) as Day | undefined;
-  const goTo = (date: string) => setParams(date === today ? {} : { jour: date }, { replace: true });
   const last30 = days.slice(-30);
   const last14 = days.slice(-14);
   const p = status?.profile;
@@ -64,21 +60,7 @@ export function Dashboard() {
 
   return (
     <div className="space-y-5 lg:space-y-4">
-      {/* mobile : titre et position sur une ligne, sélecteur de jour centré dessous ; desktop : position à droite */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="w-full lg:w-auto">
-          <div className="flex items-center gap-2">
-            <div className="label !text-hud/80">Centre de contrôle{selected && !isToday && <> · <button className="hover:text-hud" onClick={() => today && goTo(today)}>revenir à aujourd’hui</button></>}</div>
-            <Presence state={status?.home_state} className="ml-auto flex lg:hidden" />
-          </div>
-          <div className="flex items-center justify-center gap-1 lg:justify-start">
-            <DayButton label="Jour précédent" disabled={!selected || !from || selected <= from} onClick={() => selected && goTo(addDays(selected, -1))}><ChevronLeft size={20} /></DayButton>
-            <h1 className="text-2xl font-semibold capitalize md:text-3xl">{selected ? longDate(selected) : '…'}</h1>
-            <DayButton label="Jour suivant" disabled={!selected || isToday} onClick={() => selected && goTo(addDays(selected, 1))}><ChevronRight size={20} /></DayButton>
-          </div>
-        </div>
-        <Presence state={status?.home_state} className="ml-auto hidden lg:flex" />
-      </div>
+      <DayBar day={day} kicker="Centre de contrôle" right={<Presence state={status?.home_state} className="flex" />} />
 
       <SetupHint status={status} need={['ring', 'presence']} />
       {w?.due && (
@@ -183,14 +165,6 @@ function Presence({ state, className }: { state?: string | null; className?: str
   );
 }
 
-function DayButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick}
-      className="grid h-8 w-8 place-items-center rounded-md text-muted transition hover:bg-panel-2 hover:text-hud disabled:pointer-events-none disabled:opacity-25">
-      {children}
-    </button>
-  );
-}
 
 function Mini({ label, value }: { label: string; value: string }) {
   return (

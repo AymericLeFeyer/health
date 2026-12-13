@@ -5,12 +5,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { api, useStatus, useWeights } from '@/lib/api';
-import { DayBar, PageHeader, Panel, PeriodPicker, Stat, Notice, Empty, useDay, usePeriod, rangeFor, COLORS } from '@/components/ui';
+import { COLORS } from '@/components/ui';
 import { Lines } from '@/components/charts';
-import { cx, dayLabel, fmt } from '@/lib/format';
 import { bmi, bmiLabel } from '@/lib/derive';
 import { dateRange } from '@shared/time';
 import { WeightInsight } from '@/components/Insight';
+import { cx, DayBar, dayLabel, Empty, fmt, Notice, PageHeader, Panel, PeriodPicker, rangeFor, Stat, useDay, usePeriod } from 'vibe-design';
 
 export function WeightPage() {
   const qc = useQueryClient();
@@ -46,8 +46,7 @@ export function WeightPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader kicker="Module" title="Poids" />
-      <DayBar day={day} right={<PeriodPicker value={period} onChange={setPeriod} />} />
+      <DayBar day={day} kicker="Poids" right={<PeriodPicker value={period} onChange={setPeriod} />} />
       <WeightInsight date={day.selected} />
       {status?.weight.due && <Notice tone="warn">{status.weight.days_since === null ? 'Aucune pesée pour l’instant : commence aujourd’hui.' : `Dernière pesée il y a ${status.weight.days_since} jours.`}</Notice>}
       {!height && <Notice action={<Link to="/reglages" className="btn">Réglages</Link>}>Indique ta taille dans les réglages pour calculer ton IMC.</Notice>}

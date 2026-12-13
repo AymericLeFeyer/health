@@ -67,6 +67,15 @@ CREATE TABLE IF NOT EXISTS intakes (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS intakes_date ON intakes(date);
+-- temps d'écran par jour, copié depuis l'app Screen Time (minutes ; extinction le soir en ms epoch)
+CREATE TABLE IF NOT EXISTS screen_days (
+  date TEXT PRIMARY KEY,
+  total_min REAL NOT NULL,
+  by_category TEXT NOT NULL,
+  night_off INTEGER,
+  night_on INTEGER,
+  synced_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sync_log (
   id INTEGER PRIMARY KEY,
   at INTEGER NOT NULL,

@@ -1,12 +1,13 @@
 // Une phrase claire sur une nuit : était-elle moins bonne, et qu'est-ce qui, dans la journée, peut l'expliquer.
 import { useMemo } from 'react';
-import { Moon } from 'lucide-react';
+import { MonitorOff, Moon } from 'lucide-react';
 import { useDays, useFood, useStatus } from '@/lib/api';
 import { nightVerdict, type NightVerdict as Verdict } from '@/lib/food';
-import { cx, fmt } from '@/lib/format';
 import type { Tone } from '@/lib/insights';
 import { intakeDay } from '@shared/food';
+import { formatClock, formatDuration } from '@/lib/format';
 import { addDays } from '@shared/time';
+import { cx, fmt } from 'vibe-design';
 
 const TONE: Record<Verdict['state'], string> = {
   bad: 'var(--bad)', good: 'var(--good)', ok: 'var(--sleep)', pending: 'var(--warn)', unknown: 'var(--faint)',
@@ -50,6 +51,7 @@ export function NightVerdict({ foodDate, compact, className, label }: { foodDate
               {v.usual !== null && <> · d’habitude {fmt(v.usual)}{v.delta !== null && v.delta !== 0 && <span style={{ color: tone }}> ({v.delta > 0 ? '+' : '−'}{fmt(Math.abs(v.delta))})</span>}</>}
             </p>
           )}
+          <ScreenLine screen={v.screen} />
           {shown.length > 0 && (
             <ul className="mt-1.5 space-y-0.5">
               {shown.map((s) => (
@@ -66,5 +68,21 @@ export function NightVerdict({ foodDate, compact, className, label }: { foodDate
         </div>
       </div>
     </div>
+  );
+}
+
+/** « Écrans coupés à 23:02 → endormi à 00:21 · 1 h 19 sans écran » : le temps qu'il faut pour s'endormir une fois les écrans éteints. */
+export function ScreenLine({ screen, className }: { screen: Verdict['screen']; className?: string }) {
+  if (screen.off === null) return null;
+  const close = screen.gap !== null && screen.gap <= 5;
+  return (
+    <p className={cx('mt-1.5 flex items-center gap-1.5 text-[12px] leading-snug', className)}>
+      <MonitorOff size={13} className="shrink-0" style={{ color: 'var(--screen)' }} />
+      <span className="text-muted">
+        {close ? 'Écran jusqu’à' : 'Écrans coupés à'} <span className="num text-text">{formatClock(screen.off)}</span>
+        {screen.onset !== null && <> → endormi à <span className="num text-text">{formatClock(screen.onset)}</span></>}
+        {screen.gap !== null && !close && <> · <span className="num" style={{ color: screen.gap < 20 ? 'var(--warn)' : 'var(--screen)' }}>{formatDuration(Math.max(0, screen.gap))}</span> sans écran</>}
+      </span>
+    </p>
   );
 }

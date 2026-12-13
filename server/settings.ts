@@ -9,7 +9,7 @@ Son activité professionnelle est surtout sédentaire et elle sort peu de chez e
 Pour chaque analyse :
 - appuie-toi uniquement sur les chiffres fournis ; cite-les (dates, valeurs, moyennes) et ne fabrique rien ;
 - distingue clairement ce qui est établi, ce qui est probable et ce qui n'est qu'une piste (peu de jours, corrélation n'est pas causalité) ;
-- relie les données entre elles : sorties, pas, sommeil, récupération, poids ;
+- relie les données entre elles : sorties, pas, sommeil, récupération, poids, écrans (temps d'écran, dernier écran avant de dormir) ;
 - termine par 3 actions concrètes, simples et mesurables pour les 7 prochains jours, réalistes pour quelqu'un de sédentaire ;
 - sois direct et bienveillant, sans moraliser ; pas de diagnostic médical : si un signal mérite l'avis d'un médecin, dis-le simplement.
 
@@ -27,6 +27,7 @@ export const SettingsSchema = z.object({
   anthropic_key: z.string().trim().max(4000),
   mealie_url: z.string().trim().max(500).refine((v) => v === '' || /^https?:\/\/[^\s]+$/.test(v), 'Adresse Mealie invalide (http://… ou https://…)'),
   mealie_token: z.string().trim().max(4000),
+  screentime_url: z.string().trim().max(500).refine((v) => v === '' || /^https?:\/\/[^\s]+$/.test(v), 'Adresse Screen Time invalide (http://… ou https://…)'),
   kcal_goal: num(800, 6000).nullable(),
   ai_model: z.string().trim().min(1).max(100),
   ai_effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']),
@@ -48,7 +49,7 @@ export type Settings = z.infer<typeof SettingsSchema>;
 
 export const DEFAULTS: Settings = {
   uh_token: '', ha_url: '', ha_token: '', ha_person: '', ha_notify_service: '',
-  anthropic_key: '', mealie_url: '', mealie_token: '', kcal_goal: null, ai_model: 'claude-opus-5-5', ai_effort: 'high', ai_system_prompt: DEFAULT_SYSTEM_PROMPT,
+  anthropic_key: '', mealie_url: '', mealie_token: '', screentime_url: '', kcal_goal: null, ai_model: 'claude-opus-5-5', ai_effort: 'high', ai_system_prompt: DEFAULT_SYSTEM_PROMPT,
   height_cm: null, birth_year: null, sex: '',
   steps_goal: 7000, outside_goal_min: 60, weight_goal_kg: null,
   weight_reminder_days: 7, reminder_hour: 9, outside_nudge_hour: 18,
@@ -61,7 +62,7 @@ type Secret = (typeof SECRETS)[number];
 /** Variables d'environnement qui, si elles sont définies, l'emportent sur la base. */
 const ENV: Partial<Record<keyof Settings, string>> = {
   uh_token: 'UH_TOKEN', ha_url: 'HA_URL', ha_token: 'HA_TOKEN', ha_person: 'HA_PERSON', anthropic_key: 'ANTHROPIC_API_KEY',
-  mealie_url: 'MEALIE_URL', mealie_token: 'MEALIE_TOKEN',
+  mealie_url: 'MEALIE_URL', mealie_token: 'MEALIE_TOKEN', screentime_url: 'SCREENTIME_URL',
 };
 
 export function envLocked(key: keyof Settings): boolean {
@@ -76,6 +77,7 @@ export function settings(): Settings {
   if (!out.ai_system_prompt.trim()) out.ai_system_prompt = DEFAULT_SYSTEM_PROMPT;
   out.ha_url = out.ha_url.replace(/\/+$/, '');
   out.mealie_url = out.mealie_url.replace(/\/+$/, '');
+  out.screentime_url = out.screentime_url.replace(/\/+$/, '');
   return out;
 }
 
@@ -95,7 +97,7 @@ export function publicSettings() {
     ...out,
     default_system_prompt: DEFAULT_SYSTEM_PROMPT,
     locked: Object.keys(ENV).filter((k) => envLocked(k as keyof Settings)),
-    configured: { ultrahuman: !!s.uh_token, home_assistant: !!(s.ha_url && s.ha_token && s.ha_person), claude: !!s.anthropic_key, mealie: !!(s.mealie_url && s.mealie_token) },
+    configured: { ultrahuman: !!s.uh_token, home_assistant: !!(s.ha_url && s.ha_token && s.ha_person), claude: !!s.anthropic_key, mealie: !!(s.mealie_url && s.mealie_token), screentime: !!s.screentime_url },
   };
 }
 

@@ -5,9 +5,11 @@ import { settings } from './settings.ts';
 import { ringDays } from './ultrahuman.ts';
 import { coveredFrom, currentState, transitions } from './homeassistant.ts';
 import { foodByDay } from './food.ts';
+import { screenDays } from './screentime.ts';
+import { screenFields } from '../shared/screen.ts';
 import { emptyFoodDay } from '../shared/food.ts';
 import { outingsFrom, presenceByDay } from '../shared/presence.ts';
-import { dateRange, daysBetween, localDate, localHour } from '../shared/time.ts';
+import { addDays, dateRange, daysBetween, localDate, localHour } from '../shared/time.ts';
 import type { Day } from '../shared/metrics.ts';
 
 export interface Weight { id: number; date: string; kg: number; note: string }
@@ -23,6 +25,7 @@ export function getDays(from: string, to: string): Day[] {
   const pres = new Map(presenceByDay(outings, from, to, TZ, coveredFrom(), now).map((p) => [p.date, p]));
   const w = new Map(all<{ date: string; kg: number }>('SELECT date, kg FROM weights WHERE date BETWEEN ? AND ?', from, to).map((x) => [x.date, x.kg]));
   const food = foodByDay(from, to);
+  const screen = screenDays(addDays(from, -1), to);
 
   return dateRange(from, to).map((date) => {
     const r = ring.get(date);
@@ -36,6 +39,7 @@ export function getDays(from: string, to: string): Day[] {
     return {
       ...(r || {}),
       ...(food.get(date) ?? emptyFoodDay()),
+      ...screenFields(screen.get(date), screen.get(addDays(date, -1)), r, TZ),
       date,
       has_ring: !!r,
       outside_min: p?.known ? p.outsideMin : null,
@@ -84,7 +88,9 @@ export function status() {
       ultrahuman: source('ultrahuman', !!s.uh_token, 'uh_last_sync'),
       home_assistant: source('home_assistant', !!(s.ha_url && s.ha_token && s.ha_person), 'ha_synced_until'),
       mealie: source('mealie', !!(s.mealie_url && s.mealie_token), 'mealie_synced'),
+      screentime: source('screentime', !!s.screentime_url, 'screentime_synced'),
     },
+    screentime_url: s.screentime_url || null,
     sync: { ultrahuman: lastOf('ultrahuman'), home_assistant: lastOf('home_assistant'), mealie: lastOf('mealie') },
     logs,
   };

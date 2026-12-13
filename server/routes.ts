@@ -12,6 +12,7 @@ import { outsideNudge, weightReminder } from './scheduler.ts';
 import { devices, pushAll, subscribe, unsubscribe, vapid } from './push.ts';
 import { addDays, localDate } from '../shared/time.ts';
 import { intake, intakes, meals, setMealPortion, syncMeals, testMealie } from './food.ts';
+import { screenDay, syncScreenTime, testScreenTime } from './screentime.ts';
 import { estimateIntake, INTAKE_KIND, PORTIONS } from '../shared/food.ts';
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ)');
@@ -103,6 +104,18 @@ route('PUT', '/api/intakes/:id', ({ params, body }) => {
 route('DELETE', '/api/intakes/:id', ({ params }) => {
   if (!run('DELETE FROM intakes WHERE id=?', Number(params.id)).changes) throw notFound();
   return { ok: true };
+});
+
+// ── Temps d'écran (Screen Time) ─────────────────────────
+route('POST', '/api/sync/screentime', async ({ body }) => syncScreenTime({ full: body.full === true }));
+route('GET', '/api/screen/day', async ({ query }) => {
+  const d = query.get('date') ? parse(DATE, query.get('date')) : localDate(Date.now(), TZ);
+  return screenDay(d);
+});
+route('POST', '/api/test/screentime', async ({ body }) => {
+  const url = typeof body.url === 'string' && body.url.trim() ? body.url.trim().replace(/\/+$/, '') : settings().screentime_url;
+  if (!/^https?:\/\//.test(url)) throw bad('Adresse Screen Time invalide');
+  return testScreenTime(url);
 });
 
 // ── Réglages ────────────────────────────────────────────

@@ -1,8 +1,8 @@
 // Avis de la bague pour un jour : états des contributeurs du sommeil, tendances, badges.
 import { CheckCircle2, AlertTriangle, MinusCircle, XCircle } from 'lucide-react';
 import type { Day, RingInsight } from '@shared/metrics';
-import { dayLabel } from '@/lib/format';
-import { Empty } from './ui';
+
+import { dayLabel, Empty } from 'vibe-design';
 
 const TONE: Record<RingInsight['tone'], { color: string; Icon: typeof CheckCircle2 }> = {
   good: { color: 'var(--good)', Icon: CheckCircle2 },

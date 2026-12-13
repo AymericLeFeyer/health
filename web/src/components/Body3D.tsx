@@ -1,7 +1,7 @@
 // Silhouette humaine holographique en 3D (filaire), qui tourne lentement. Construite à partir de formes simples.
 import { useEffect, useRef } from 'react';
-import { useTheme } from '@/lib/theme';
 import * as THREE from 'three';
+import { useTheme } from 'vibe-design';
 
 type Vec = [number, number, number];
 type Part = { geo: THREE.BufferGeometry; pos: Vec; rot?: Vec; scale?: Vec; zone: string };

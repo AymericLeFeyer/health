@@ -1,5 +1,5 @@
 // Service worker de Health : coquille hors ligne minimale et notifications push.
-const CACHE = 'health-shell-v1';
+const CACHE = 'health-shell-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/health.svg'];
 
 self.addEventListener('install', (e) => {

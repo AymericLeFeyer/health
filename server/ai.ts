@@ -14,7 +14,8 @@ const COLS: [keyof Day, string][] = [
   ['steps', 'pas'], ['movement_index', 'mouvement'], ['active_minutes', 'min_actives'], ['inactive_minutes', 'min_inactives'],
   ['outside_min', 'min_dehors'], ['outings', 'sorties'], ['recovery_index', 'récup'], ['hrv_avg', 'vfc'], ['rhr', 'fc_repos'],
   ['sleep_score', 'score_sommeil'], ['sleep_total_min', 'sommeil_min'], ['sleep_deep_min', 'profond_min'], ['sleep_rem_min', 'paradoxal_min'],
-  ['sleep_efficiency', 'efficacité'], ['bedtime_hour', 'coucher'], ['wake_hour', 'lever'], ['weight', 'poids_kg'],
+  ['sleep_efficiency', 'efficacité'], ['screen_off_hour', 'fin_écrans'], ['bedtime_hour', 'coucher'], ['sleep_onset_hour', 'endormi'],
+  ['screen_to_sleep_min', 'sans_écran_avant_sommeil_min'], ['wake_hour', 'lever'], ['screen_min', 'écran_min'], ['weight', 'poids_kg'],
   ['kcal_total', 'kcal'], ['kcal_extra', 'kcal_hors_repas'], ['kcal_late', 'kcal_après_21h'], ['caffeine_mg', 'caféine_mg'],
   ['caffeine_late_mg', 'caféine_après_14h_mg'], ['sodas', 'sodas'], ['snacks', 'encas'],
 ];
@@ -22,7 +23,7 @@ const COLS: [keyof Day, string][] = [
 const cell = (d: Day, k: keyof Day): string => {
   const v = d[k];
   if (v === null || v === undefined) return '';
-  if (k === 'bedtime_hour' || k === 'wake_hour') return formatClock(v as number);
+  if (k === 'bedtime_hour' || k === 'wake_hour' || k === 'screen_off_hour' || k === 'sleep_onset_hour') return formatClock(v as number);
   return String(typeof v === 'number' ? Math.round(v * 10) / 10 : v);
 };
 
@@ -31,7 +32,7 @@ export function buildContext(nDays: number): string {
   const s = settings();
   const today = localDate(Date.now(), TZ);
   const from = addDays(today, -(nDays - 1));
-  const days = getDays(from, today).filter((d) => d.has_ring || d.outside_min !== null || d.weight !== null || d.kcal_extra != null);
+  const days = getDays(from, today).filter((d) => d.has_ring || d.outside_min !== null || d.weight !== null || d.kcal_extra != null || d.screen_min != null);
   const lw = lastWeight();
   const lines: string[] = [];
   lines.push(`Date du jour : ${today} (fuseau ${TZ}). Période analysée : ${from} → ${today} (${days.length} jours avec données).`);
@@ -49,6 +50,7 @@ export function buildContext(nDays: number): string {
   lines.push('- « min_dehors » vient de la géolocalisation du téléphone (Home Assistant) : temps passé hors du domicile. Vide = pas de donnée.');
   lines.push('- La journée en cours est incomplète (pas, temps dehors).');
   lines.push('- mouvement et récup sont des indices Ultrahuman sur 100.');
+  lines.push('- Écrans (app Screen Time : iPhone, iPad, Mac, PlayStation, Plex, sans double compte) : « écran_min » = temps d\'écran de la journée ; « fin_écrans » = dernier écran avant la nuit qui se termine à cette date, « endormi » = endormissement mesuré par la bague, « sans_écran_avant_sommeil_min » = écart entre les deux (≤ 5 : écran jusqu\'à l\'endormissement). Les données de l\'iPhone et de l\'iPad arrivent avec quelques heures de retard : la dernière nuit peut être incomplète.');
   lines.push('- kcal : estimation (repas planifiés avec leur taille de portion + encas et boissons saisis, valeurs génériques). Vide = rien de planifié ce jour-là. La nourriture d\'une date J joue sur le sommeil de J+1.');
   lines.push('');
   lines.push('## Données quotidiennes (CSV)');
@@ -65,11 +67,11 @@ export function buildContext(nDays: number): string {
   if (weeks.size > 1) {
     lines.push('');
     lines.push('## Moyennes par semaine');
-    lines.push('semaine,pas,min_dehors,jours_sans_sortie,score_sommeil,récup');
+    lines.push('semaine,pas,min_dehors,jours_sans_sortie,score_sommeil,récup,écran_min,sans_écran_avant_sommeil_min');
     for (const [w, ds] of weeks) {
       const m = (k: keyof Day) => { const v = mean(numbers(ds.map((d) => d[k] as number))); return v === null ? '' : String(Math.round(v)); };
       const noOut = ds.filter((d) => d.outside_min === 0).length;
-      lines.push([w, m('steps'), m('outside_min'), noOut, m('sleep_score'), m('recovery_index')].join(','));
+      lines.push([w, m('steps'), m('outside_min'), noOut, m('sleep_score'), m('recovery_index'), m('screen_min'), m('screen_to_sleep_min')].join(','));
     }
   }
 
@@ -93,7 +95,7 @@ export const PRESETS = [
   { id: 'bilan', label: 'Bilan de la semaine', days: 7, question: 'Fais le bilan de ma dernière semaine : mouvement, sorties, sommeil, récupération. Qu\'est-ce qui a bien marché, qu\'est-ce qui coince ?' },
   { id: 'sedentarite', label: 'Ma sédentarité', days: 30, question: 'À quel point suis-je sédentaire ? Compare-moi à des repères concrets (pas, temps dehors, minutes actives) et montre-moi l\'écart sans édulcorer.' },
   { id: 'correlations', label: 'Liens entre mes données', days: 60, question: 'Quels liens vois-tu entre mes sorties, mes pas, mon sommeil et ma récupération ? Les jours où je sors, est-ce que je dors mieux ?' },
-  { id: 'sommeil', label: 'Mon sommeil', days: 30, question: 'Analyse mon sommeil : régularité des horaires, durée, phases, récupération. Que puis-je améliorer ?' },
+  { id: 'sommeil', label: 'Mon sommeil', days: 30, question: 'Analyse mon sommeil : régularité des horaires, durée, phases, récupération, et le temps entre mon dernier écran et l\'endormissement. Que puis-je améliorer ?' },
   { id: 'plan', label: 'Plan pour bouger', days: 14, question: 'Propose-moi un plan progressif sur 4 semaines pour bouger plus et sortir davantage, adapté à mon niveau actuel.' },
 ];
 

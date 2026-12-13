@@ -4,10 +4,10 @@ import { Activity, HeartPulse, Scale, Trees, Utensils } from 'lucide-react';
 import { useDays, useFood, useStatus, useWeights } from '@/lib/api';
 import { activityInsight, foodInsight, outingsInsight, recoveryInsight, usualBedtime, weightInsight, type Insight, type Tone } from '@/lib/insights';
 import { NightVerdict } from '@/components/NightVerdict';
-import { cx } from '@/lib/format';
 import { intakeDay } from '@shared/food';
 import { addDays } from '@shared/time';
 import type { Day } from '@shared/metrics';
+import { cx } from 'vibe-design';
 
 export const TONE: Record<Tone, string> = { good: 'var(--good)', ok: 'var(--hud)', warn: 'var(--warn)', bad: 'var(--bad)', none: 'var(--faint)' };
 export const ICON = { activity: Activity, outings: Trees, recovery: HeartPulse, food: Utensils, weight: Scale } as Record<string, typeof Activity>;

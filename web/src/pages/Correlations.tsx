@@ -1,14 +1,14 @@
 // Corrélations : matrice de Pearson entre mesures, avec décalage d'un jour possible, et nuage de points.
 import { useMemo, useState } from 'react';
 import { useDays, useStatus } from '@/lib/api';
-import { PageHeader, Panel, PeriodPicker, usePeriod, rangeFor, Notice, COLORS } from '@/components/ui';
+import { COLORS } from '@/components/ui';
 import { Scatter } from '@/components/charts';
 import { formatMetric, METRIC } from '@shared/metrics';
 import { pairs, pearson, strength } from '@shared/stats';
 import { series } from '@/lib/derive';
-import { cx } from '@/lib/format';
+import { cx, Notice, PageHeader, Panel, PeriodPicker, rangeFor, usePeriod } from 'vibe-design';
 
-const KEYS = ['steps', 'outside_min', 'active_minutes', 'movement_index', 'inactive_minutes', 'sleep_score', 'sleep_total_min', 'sleep_deep_min', 'bedtime_hour', 'recovery_index', 'hrv_avg', 'rhr', 'weight', 'kcal_total', 'kcal_extra', 'kcal_late', 'caffeine_late_mg'];
+const KEYS = ['steps', 'outside_min', 'active_minutes', 'movement_index', 'inactive_minutes', 'sleep_score', 'sleep_total_min', 'sleep_deep_min', 'bedtime_hour', 'screen_off_hour', 'screen_to_sleep_min', 'screen_min', 'recovery_index', 'hrv_avg', 'rhr', 'weight', 'kcal_total', 'kcal_extra', 'kcal_late', 'caffeine_late_mg'];
 
 /** Couleur divergente bleu ↔ rouge, gris au centre. */
 function cellColor(r: number | null): string {

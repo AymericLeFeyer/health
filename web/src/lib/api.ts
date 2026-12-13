@@ -31,18 +31,19 @@ export interface Status {
   weight: { last: Weight | null; days_since: number | null; reminder_days: number; due: boolean };
   profile: { height_cm: number | null; steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null; birth_year: number | null; kcal_goal: number | null };
   mealie: boolean;
-  sources: { ultrahuman: SourceState; home_assistant: SourceState; mealie: SourceState };
+  sources: { ultrahuman: SourceState; home_assistant: SourceState; mealie: SourceState; screentime: SourceState };
+  screentime_url: string | null;
   sync: { ultrahuman: SyncLog | null; home_assistant: SyncLog | null; mealie: SyncLog | null };
   logs: SyncLog[];
 }
 export interface Settings {
   uh_token: string; ha_url: string; ha_token: string; ha_person: string; ha_notify_service: string;
-  anthropic_key: string; mealie_url: string; mealie_token: string; kcal_goal: number | null; ai_model: string; ai_effort: string; ai_system_prompt: string; default_system_prompt: string;
+  anthropic_key: string; mealie_url: string; mealie_token: string; screentime_url: string; kcal_goal: number | null; ai_model: string; ai_effort: string; ai_system_prompt: string; default_system_prompt: string;
   height_cm: number | null; birth_year: number | null; sex: string;
   steps_goal: number; outside_goal_min: number; weight_goal_kg: number | null;
   weight_reminder_days: number; reminder_hour: number; outside_nudge_hour: number | null; presence_min_outing: number; presence_merge_gap: number; presence_home_margin: number;
   locked: string[];
-  configured: { ultrahuman: boolean; home_assistant: boolean; claude: boolean; mealie: boolean };
+  configured: { ultrahuman: boolean; home_assistant: boolean; claude: boolean; mealie: boolean; screentime: boolean };
 }
 
 export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api<Status>('/api/status'), refetchInterval: 60_000 });
@@ -52,3 +53,15 @@ export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: () 
 export const useWeights = () => useQuery({ queryKey: ['weights'], queryFn: () => api<Weight[]>('/api/weights') });
 export const useFood = (from: string | undefined, to: string | undefined) =>
   useQuery({ queryKey: ['food', from, to], queryFn: () => api<{ meals: Meal[]; intakes: Intake[] }>(`/api/food?from=${from}&to=${to}`), enabled: !!from && !!to });
+
+export interface ScreenDetail {
+  date: string;
+  total_min: number;
+  by_category: Record<string, number>;
+  devices: { name: string; min: number }[];
+  top: { name: string; category: string; min: number }[];
+  night_off: number | null;
+  url: string;
+}
+export const useScreenDay = (date: string | undefined, enabled = true) =>
+  useQuery({ queryKey: ['screen', date], queryFn: () => api<ScreenDetail>(`/api/screen/day?date=${date}`), enabled: !!date && enabled, staleTime: 5 * 60_000, retry: false });

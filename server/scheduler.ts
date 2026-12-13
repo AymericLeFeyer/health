@@ -4,6 +4,7 @@ import { TZ } from './config.ts';
 import { settings } from './settings.ts';
 import { syncUltrahuman } from './ultrahuman.ts';
 import { mealieConfigured, syncMeals } from './food.ts';
+import { screenTimeConfigured, syncScreenTime } from './screentime.ts';
 import { currentState, notify, syncPresence } from './homeassistant.ts';
 import { getDays, status } from './days.ts';
 import { devices, pushAll } from './push.ts';
@@ -62,13 +63,15 @@ export function startScheduler(): () => void {
   const ringQuick = () => { if (settings().uh_token) quiet(syncUltrahuman({ quick: true })); };
   const presence = () => { const s = settings(); if (s.ha_url && s.ha_token && s.ha_person) quiet(syncPresence()); };
   const food = () => { if (mealieConfigured()) quiet(syncMeals()); };
+  const screen = () => { if (screenTimeConfigured()) quiet(syncScreenTime()); };
   const reminder = () => { quiet(weightReminder()); quiet(outsideNudge()); };
-  const first = setTimeout(() => { ring(); presence(); food(); reminder(); }, 3000);
+  const first = setTimeout(() => { ring(); presence(); food(); screen(); reminder(); }, 3000);
   const timers = [
     setInterval(ring, 30 * 60_000),
     setInterval(ringQuick, 5 * 60_000), // dernière FC
 
     setInterval(food, 30 * 60_000),
+    setInterval(screen, 30 * 60_000),
     setInterval(presence, 10 * 60_000),
     setInterval(reminder, 15 * 60_000),
   ];
