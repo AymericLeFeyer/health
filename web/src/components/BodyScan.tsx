@@ -88,7 +88,7 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
     const sleepSeg = td?.bedtime_end && td?.wake_hour != null ? [{ start: 0, end: td.wake_hour }] : [];
     return [
       { key: 'sleep', label: 'Sommeil', short: 'Nuit', icon: Moon, color: 'var(--sleep)', side: 'left', top: 6, anchor: { at: [0, 1.73, 0.1] }, parts: ['head'],
-        value: num(td?.sleep_score, ' %'), sub: td?.sleep_total_min ? `${formatDuration(td.sleep_total_min)} · ${formatClock(td.bedtime_hour)}→${formatClock(td.wake_hour)}` : 'nuit à venir',
+        value: num(td?.sleep_score, ' %'), sub: td?.sleep_total_min ? `${formatDuration(td.sleep_total_min)} · ${formatClock(td.bedtime_hour)}→${formatClock(td.wake_hour)}` : isToday ? 'pas encore publiée' : 'pas de nuit',
         tone: verdict ? VERDICT_TONE[verdict.state] : 'none', link: '/sommeil',
         body: <>
           <div className="mb-3 grid grid-cols-3 gap-2">
