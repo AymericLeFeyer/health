@@ -83,6 +83,11 @@ export function Layout() {
         </nav>
         <div className="space-y-2 border-t border-line px-5 py-4 text-[11px] text-muted">
           <div className="flex items-center gap-2">
+            <span className={cx('h-1.5 w-1.5 rounded-full', home === 'home' ? 'bg-outside' : home ? 'bg-good pulse' : 'bg-faint')} />
+            <span className="label !text-[9.5px]">Position</span>
+            <span className="ml-auto num">{home === 'home' ? 'maison' : home === 'not_home' ? 'dehors' : home ?? '—'}</span>
+          </div>
+          <div className="flex items-center gap-2 pt-2">
             <span className="label !text-[9.5px] !text-text/70">Sources</span>
             <RefreshButton className="ml-auto [&_svg]:h-[13px] [&_svg]:w-[13px]" />
           </div>
@@ -90,12 +95,6 @@ export function Layout() {
           <Source label="Ultrahuman" state={src?.ultrahuman} stale={20 * 60_000} />
           <Source label="Home Assistant" state={src?.home_assistant} stale={30 * 60_000} />
           <Source label="Bonap" state={src?.mealie} stale={90 * 60_000} />
-          <div className="!mt-3 border-t border-line pt-3" />
-          <div className="flex items-center gap-2">
-            <span className={cx('h-1.5 w-1.5 rounded-full', home === 'home' ? 'bg-outside' : home ? 'bg-good pulse' : 'bg-faint')} />
-            <span className="label !text-[9.5px]">Position</span>
-            <span className="ml-auto num">{home === 'home' ? 'maison' : home === 'not_home' ? 'dehors' : home ?? '—'}</span>
-          </div>
           <div className="flex items-center gap-2 pt-1">
             <span className="label !text-[9.5px]">Thème</span>
             <ThemeToggle className="ml-auto [&_svg]:h-[15px] [&_svg]:w-[15px]" />
