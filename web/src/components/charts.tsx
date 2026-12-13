@@ -112,9 +112,11 @@ export function Bars({ data, color, height = 180, goal, format, goalLabel, xLabe
   const [ref, width] = useWidth<HTMLDivElement>();
   const [tip, setTip] = useState<Tip | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const padL = 40, padB = 20, padT = 8;
+  const padB = 20, padT = 8;
   const vals = data.map((d) => d.value ?? 0);
   const max = niceMax(Math.max(goal ?? 0, ...vals, 1));
+  // marge gauche à la largeur du plus long libellé d'axe (chiffres mono 10 px ≈ 6,2 px), sinon « 10 h 00 » est rogné en « 0 h 00 »
+  const padL = Math.max(40, Math.ceil(Math.max(...[0, max / 2, max].map((t) => format(t).length)) * 6.2) + 10);
   const iw = Math.max(0, width - padL), ih = height - padB - padT;
   const bw = data.length ? iw / data.length : 0;
   const y = (v: number) => padT + ih - (v / max) * ih;
