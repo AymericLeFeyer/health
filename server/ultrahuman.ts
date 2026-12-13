@@ -31,7 +31,9 @@ async function call(query: string, token: string): Promise<Record<string, Item[]
 /** Mesures brutes des jours de `from` à `to` (au plus 7 jours, bornes incluses). */
 export async function fetchRange(from: string, to: string, token: string): Promise<Record<string, Item[]>> {
   const s = Math.floor(dayStart(from, TZ) / 1000);
-  const e = Math.floor(dayStart(to, TZ) / 1000); // la borne de fin est le début du dernier jour voulu
+  // borne de fin : début du dernier jour voulu ; pour aujourd'hui, maintenant, sinon la nuit qui finit ce matin
+  // (et ce qui a été mesuré depuis minuit) peut être laissée de côté par l'API
+  const e = Math.floor((to === localDate(Date.now(), TZ) ? Date.now() : dayStart(to, TZ)) / 1000);
   return call(`start_epoch=${s}&end_epoch=${e}`, token);
 }
 
