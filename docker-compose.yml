@@ -3,9 +3,9 @@
 # L'image est construite par la CI (.github/workflows/release.yml) et publiée sur GHCR.
 
 services:
-  move:
-    image: ghcr.io/aymericlefeyer/move:${TAG:-latest}
-    container_name: move
+  health:
+    image: ghcr.io/aymericlefeyer/health:${TAG:-latest}
+    container_name: health
     restart: unless-stopped
     environment:
       TZ: ${TZ:-Europe/Paris}
@@ -20,10 +20,12 @@ services:
       MEALIE_URL: ${MEALIE_URL:-}
       MEALIE_TOKEN: ${MEALIE_TOKEN:-}
     volumes:
-      - move-data:/app/data
+      - health-data:/app/data
     ports:
       - '${WEB_PORT:-3000}:3000'
 
+# Volume créé du temps où l'app s'appelait Move : on garde ses données, et la stack ne le supprime jamais.
 volumes:
-  move-data:
+  health-data:
     name: move-data
+    external: true

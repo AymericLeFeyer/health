@@ -30,7 +30,7 @@ Les jetons (Ultrahuman, Home Assistant, Claude) se saisissent dans **Réglages**
 
 L'app n'a pas d'authentification : elle doit rester derrière le réseau local ou un VPN.
 
-Chaque push sur `main` lance `.github/workflows/release.yml` : typecheck, tests, puis image `ghcr.io/aymericlefeyer/move`. La stack Dockhand `move` utilise `docker-compose.yml` ; variables :
+Chaque push sur `main` lance `.github/workflows/release.yml` : typecheck, tests, puis image `ghcr.io/aymericlefeyer/health`. La stack Dockhand `health` utilise `docker-compose.yml` ; variables :
 
 | Variable | Rôle |
 | --- | --- |

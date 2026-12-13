@@ -22,7 +22,7 @@ env:
 
 jobs:
   build:
-    name: Image move
+    name: Image health
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -52,7 +52,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/move
+          images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/health
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
