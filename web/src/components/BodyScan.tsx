@@ -261,7 +261,6 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
       <div className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(var(--line-soft)_1px,transparent_1px),linear-gradient(90deg,var(--line-soft)_1px,transparent_1px)] [background-size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden"><div className="scanline h-24 w-full" /></div>
       <div className="absolute left-4 top-3 z-10 label !text-hud/80">Scan corporel</div>
-      <div className="pointer-events-none absolute right-4 top-3 z-10 num text-[10px] text-faint">{date ?? ''}</div>
 
       <div className={cx('absolute inset-0', bodyHover && 'cursor-pointer')}
         onClick={() => setPinned((k) => (bodyHover && k !== bodyHover ? bodyHover : null))}>
