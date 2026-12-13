@@ -59,12 +59,15 @@ export async function outsideNudge(now = Date.now()): Promise<boolean> {
 
 export function startScheduler(): () => void {
   const ring = () => { if (settings().uh_token) quiet(syncUltrahuman()); };
+  const ringQuick = () => { if (settings().uh_token) quiet(syncUltrahuman({ quick: true })); };
   const presence = () => { const s = settings(); if (s.ha_url && s.ha_token && s.ha_person) quiet(syncPresence()); };
   const food = () => { if (mealieConfigured()) quiet(syncMeals()); };
   const reminder = () => { quiet(weightReminder()); quiet(outsideNudge()); };
   const first = setTimeout(() => { ring(); presence(); food(); reminder(); }, 3000);
   const timers = [
     setInterval(ring, 30 * 60_000),
+    setInterval(ringQuick, 5 * 60_000), // dernière FC
+
     setInterval(food, 30 * 60_000),
     setInterval(presence, 10 * 60_000),
     setInterval(reminder, 15 * 60_000),

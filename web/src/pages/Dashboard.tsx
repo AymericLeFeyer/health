@@ -103,15 +103,15 @@ export function Dashboard() {
 
           <Panel title="Indices du jour" accent={COLORS.hud}>
             <div className="grid grid-cols-3 gap-x-2 gap-y-3">
-              <Gauge label="Mouvement" value={pick('movement_index')} color="var(--activity)" size={gauge} />
-              <Gauge label="Récupération" value={pick('recovery_index')} color="var(--recovery)" size={gauge} />
-              <Gauge label="Sommeil" value={td?.sleep_score ?? null} color="var(--sleep)" size={gauge}
+              <Gauge label="Move" value={pick('movement_index')} color="var(--activity)" size={gauge} />
+              <Gauge label="Récup" value={pick('recovery_index')} color="var(--recovery)" size={gauge} />
+              <Gauge label="Night" value={td?.sleep_score ?? null} color="var(--sleep)" size={gauge}
                 sub={td?.sleep_total_min ? <span className="num">{formatDuration(td.sleep_total_min)}</span> : undefined} />
               <Gauge label="Pas" value={idx3.steps.index} color="var(--activity)" size={gauge}
                 sub={<span className="num">{fmt(td?.steps)}{idx3.steps.usual !== null && <span className="text-faint"> · hab. {fmt(idx3.steps.usual)}</span>}</span>} />
               <Gauge label="Dehors" value={idx3.outside.index} color="var(--outside)" size={gauge}
                 sub={<span className="num">{td?.outside_min == null ? '—' : formatDuration(td.outside_min)}{idx3.outside.usual !== null && <span className="text-faint"> · hab. {formatDuration(idx3.outside.usual)}</span>}</span>} />
-              <Gauge label="Alimentation" value={idx3.food.index} color="var(--food)" size={gauge}
+              <Gauge label="Food" value={idx3.food.index} color="var(--food)" size={gauge}
                 sub={<span className="num">{fmt(td?.kcal_total)} kcal{td?.snacks ? <span className="text-faint"> · {td.snacks} encas (−{td.snacks * SNACK_PENALTY})</span> : null}</span>} />
             </div>
           </Panel>

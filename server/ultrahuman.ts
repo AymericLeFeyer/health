@@ -73,6 +73,21 @@ export function extractDay(items: Item[], tz: string = TZ): RingDay {
   d.inactive_minutes = n(t.inactive_time?.value);
   d.vo2_max = n(t.vo2_max?.value);
   d.hr_avg = r1(avg(t.hr?.values, (v) => v > 20));
+  // série de FC : dernière mesure, extrêmes, moyenne par heure
+  const hrPts = ((t.hr?.values || []) as Obj[])
+    .map((x) => [n(x?.timestamp), n(x?.value)] as const)
+    .filter((x): x is readonly [number, number] => x[0] !== null && x[1] !== null && x[1] > 20 && x[1] < 230)
+    .sort((a, b) => a[0] - b[0]);
+  if (hrPts.length) {
+    const last = hrPts[hrPts.length - 1];
+    d.hr_last = Math.round(last[1]);
+    d.hr_last_at = last[0];
+    d.hr_min = Math.round(Math.min(...hrPts.map((x) => x[1])));
+    d.hr_max = Math.round(Math.max(...hrPts.map((x) => x[1])));
+    const sum = new Array(24).fill(0), cnt = new Array(24).fill(0);
+    for (const [ts, v] of hrPts) { const h = Math.min(23, Math.floor(localHour(ts * 1000, tz))); sum[h] += v; cnt[h]++; }
+    d.hr_hourly = sum.map((x, h) => (cnt[h] ? Math.round(x / cnt[h]) : null));
+  }
   d.hrv_avg = n(t.hrv?.avg) ?? r1(avg(t.hrv?.values, (v) => v > 0));
   d.rhr = n(t.night_rhr?.avg) ?? n(t.sleep_rhr?.value);
   d.spo2 = n(t.spo2?.avg);
@@ -163,7 +178,7 @@ let running: Promise<{ days: number }> | null = null;
  * Synchronise les 7 derniers jours, puis (une seule fois) remonte l'historique par fenêtres de 7 jours
  * jusqu'à trouver deux fenêtres vides.
  */
-export function syncUltrahuman(opts: { full?: boolean } = {}): Promise<{ days: number }> {
+export function syncUltrahuman(opts: { full?: boolean; quick?: boolean } = {}): Promise<{ days: number }> {
   if (running) return running;
   running = (async () => {
     const token = settings().uh_token;
@@ -171,8 +186,9 @@ export function syncUltrahuman(opts: { full?: boolean } = {}): Promise<{ days: n
     const today = localDate(Date.now(), TZ);
     let total = 0;
     try {
-      total += store(await fetchRange(addDays(today, -(WINDOW - 1)), today, token));
-      if (opts.full || !getSetting<boolean>('uh_backfill_done')) {
+      // synchro rapide (FC récente) : hier et aujourd'hui seulement
+      total += store(await fetchRange(addDays(today, opts.quick ? -1 : -(WINDOW - 1)), today, token));
+      if (!opts.quick && (opts.full || !getSetting<boolean>('uh_backfill_done'))) {
         let end = addDays(today, -WINDOW), empty = 0;
         for (let i = 0; i < 104 && empty < 2; i++) {
           const got = store(await fetchRange(addDays(end, -(WINDOW - 1)), end, token));
@@ -183,7 +199,7 @@ export function syncUltrahuman(opts: { full?: boolean } = {}): Promise<{ days: n
         setSetting('uh_backfill_done', true);
       }
       setSetting('uh_last_sync', Date.now());
-      logSync('ultrahuman', true, `${total} jour(s) mis à jour`);
+      if (!opts.quick) logSync('ultrahuman', true, `${total} jour(s) mis à jour`);
       return { days: total };
     } catch (e) {
       logSync('ultrahuman', false, (e as Error).message);
@@ -214,3 +230,19 @@ export function ringDays(from: string, to: string): Map<string, RingDay> {
 }
 
 export const firstRingDate = (): string | null => get<{ d: string | null }>('SELECT MIN(date) AS d FROM ring_days')?.d ?? null;
+
+/**
+ * Forme de la réponse brute d'un jour (types, champs, dernières valeurs des séries) :
+ * pour voir ce que la bague envoie sans tout télécharger.
+ */
+export function rawShape(date: string): Record<string, unknown> | null {
+  const r = get<{ raw: Uint8Array | null; synced_at: number }>('SELECT raw, synced_at FROM ring_days WHERE date = ?', date);
+  if (!r?.raw) return null;
+  const items = JSON.parse(zlib.gunzipSync(r.raw).toString()) as Item[];
+  const trim = (v: unknown, depth: number): unknown => {
+    if (Array.isArray(v)) return v.length > 3 ? { length: v.length, last: v.slice(-3).map((x) => trim(x, depth + 1)) } : v.map((x) => trim(x, depth + 1));
+    if (v && typeof v === 'object') return depth > 4 ? '{…}' : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trim(x, depth + 1)]));
+    return typeof v === 'string' && v.length > 200 ? `${v.slice(0, 200)}…` : v;
+  };
+  return { date, synced_at: r.synced_at, types: Object.fromEntries(items.map((it) => [it.type, trim(it.object, 0)])) };
+}

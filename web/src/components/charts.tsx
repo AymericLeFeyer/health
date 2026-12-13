@@ -363,14 +363,20 @@ function roundTop(x: number, y: number, w: number, h: number, r: number) {
 }
 
 /** Pas par heure, en petits bâtons sous le compteur. */
-export function HourBars({ values }: { values: number[] }) {
-  const max = Math.max(250, ...values);
+export function HourBars({ values, color = 'var(--activity)', unit = 'pas', floor = 0, min = 250 }: {
+  values: (number | null)[]; color?: string; unit?: string;
+  /** Bas de l'échelle (ex. 40 pour la FC) et plancher du haut de l'échelle. */
+  floor?: number; min?: number;
+}) {
+  const nums = values.filter((v): v is number => v !== null);
+  const max = Math.max(min, ...nums);
+  const h = (v: number) => ((v - floor) / Math.max(1, max - floor)) * 100;
   return (
     <div className="mt-3">
-      <div className="flex h-10 items-end gap-[2px]" role="img" aria-label="Pas par heure">
-        {values.map((v, h) => (
-          <div key={h} title={`${h}h : ${v} pas`} className="flex-1 rounded-t-[2px]"
-            style={{ height: `${Math.max(v ? 6 : 2, (v / max) * 100)}%`, background: v ? 'var(--activity)' : 'var(--line-soft)', opacity: v ? 0.85 : 1 }} />
+      <div className="flex h-10 items-end gap-[2px]" role="img" aria-label={`${unit} par heure`}>
+        {values.map((v, i) => (
+          <div key={i} title={`${i}h : ${v === null ? '—' : `${v} ${unit}`}`} className="flex-1 rounded-t-[2px]"
+            style={{ height: `${v ? Math.max(6, h(v)) : 2}%`, background: v ? color : 'var(--line-soft)', opacity: v ? 0.85 : 1 }} />
         ))}
       </div>
       <div className="mt-1 flex justify-between text-[9.5px] text-faint num"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>

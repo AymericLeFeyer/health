@@ -5,7 +5,7 @@ import { all, get, run } from './db.ts';
 import { TZ } from './config.ts';
 import { SECRETS, SettingsSchema, envLocked, isMasked, publicSettings, saveSettings, settings, type Settings } from './settings.ts';
 import { getDays, status, weights } from './days.ts';
-import { syncUltrahuman, reextractAll, fetchRange } from './ultrahuman.ts';
+import { syncUltrahuman, reextractAll, fetchRange, rawShape } from './ultrahuman.ts';
 import { discover, notify, syncPresence } from './homeassistant.ts';
 import { analyses, deleteAnalysis, PRESETS, buildContext } from './ai.ts';
 import { outsideNudge, weightReminder } from './scheduler.ts';
@@ -119,6 +119,13 @@ route('PUT', '/api/settings', ({ body }) => {
 
 // ── Synchronisations ────────────────────────────────────
 route('POST', '/api/sync/ultrahuman', async ({ body }) => syncUltrahuman({ full: body.full === true }));
+route('GET', '/api/ring/raw', ({ query }) => {
+  const date = query.get('date') || '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw bad('date attendue (AAAA-MM-JJ)');
+  const shape = rawShape(date);
+  if (!shape) throw notFound();
+  return shape;
+});
 route('POST', '/api/sync/presence', async () => syncPresence());
 route('POST', '/api/sync/reextract', () => ({ days: reextractAll() }));
 

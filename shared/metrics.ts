@@ -10,6 +10,13 @@ export interface RingDay {
   inactive_minutes: number | null;
   vo2_max: number | null;
   hr_avg: number | null;
+  /** Dernière mesure de FC de la journée et son horodatage (secondes epoch). */
+  hr_last: number | null;
+  hr_last_at: number | null;
+  hr_min: number | null;
+  hr_max: number | null;
+  /** FC moyenne par heure locale (24 cases, null sans mesure). */
+  hr_hourly: (number | null)[] | null;
   hrv_avg: number | null;
   rhr: number | null;
   spo2: number | null;
@@ -48,7 +55,7 @@ export interface RingInsight {
 
 export const emptyRingDay = (): RingDay => ({
   steps: null, movement_index: null, recovery_index: null, active_minutes: null, inactive_minutes: null, vo2_max: null,
-  hr_avg: null, hrv_avg: null, rhr: null, spo2: null, skin_temp: null, sleep_score: null, sleep_total_min: null,
+  hr_avg: null, hr_last: null, hr_last_at: null, hr_min: null, hr_max: null, hr_hourly: null, hrv_avg: null, rhr: null, spo2: null, skin_temp: null, sleep_score: null, sleep_total_min: null,
   sleep_in_bed_min: null, sleep_efficiency: null, sleep_deep_min: null, sleep_rem_min: null, sleep_light_min: null,
   sleep_awake_min: null, sleep_restorative_pct: null, sleep_hrv: null, sleep_rhr: null, sleep_cycles: null,
   sleep_tosses: null, sleep_temp_dev: null, bedtime_start: null, bedtime_end: null, hr_drop_time: null,
@@ -97,6 +104,8 @@ export const METRICS: MetricDef[] = [
   { key: 'hrv_avg', label: 'VFC moyenne', unit: 'ms', category: 'récupération', better: 1, help: 'Variabilité de la fréquence cardiaque sur la journée.' },
   { key: 'rhr', label: 'FC au repos', unit: 'bpm', category: 'récupération', better: -1 },
   { key: 'hr_avg', label: 'FC moyenne', unit: 'bpm', category: 'récupération', better: 0 },
+  { key: 'hr_min', label: 'FC minimale', unit: 'bpm', category: 'récupération', better: -1 },
+  { key: 'hr_max', label: 'FC maximale', unit: 'bpm', category: 'récupération', better: 0 },
   { key: 'spo2', label: 'SpO2', unit: '%', category: 'récupération', better: 1 },
   { key: 'skin_temp', label: 'Température cutanée', unit: '°C', category: 'récupération', better: 0, digits: 1 },
   { key: 'sleep_score', label: 'Score de sommeil', short: 'Sommeil', unit: '/100', category: 'sommeil', better: 1 },

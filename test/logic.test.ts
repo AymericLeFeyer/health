@@ -97,6 +97,12 @@ test('extraction Ultrahuman sur une journée synthétique', () => {
   assert.equal(d.steps_hourly![9], 150);
   assert.equal(d.steps_hourly![23], 7);
   assert.equal(d.hr_avg, 70); // les zéros sont ignorés
+  assert.equal(d.hr_last, 80);
+  assert.equal(d.hr_last_at, day0 + 10);
+  assert.equal(d.hr_min, 60);
+  assert.equal(d.hr_max, 80);
+  assert.equal(d.hr_hourly![0], 70);
+  assert.equal(d.hr_hourly![5], null);
   assert.equal(d.skin_temp, 35.5);
   assert.equal(d.rhr, 58);
   assert.equal(d.sleep_score, 84);

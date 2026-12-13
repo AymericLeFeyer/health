@@ -31,6 +31,30 @@ const PART_TO_KEY: Record<string, Key> = { head: 'sleep', chest: 'heart', belly:
 const unitless = (v: string): [string, string] => { const m = v.match(/^(.*?)(\s?(?:kcal|bpm|kg|ms|°C|%|min))$/); return m ? [m[1], m[2]] : [v, '']; };
 const fromInsight = (i: Insight | null): Tone => i?.tone ?? 'none';
 const num = (v: number | null | undefined, unit = '', d = 0) => (v === null || v === undefined ? '—' : `${fmt(v, d)}${unit}`);
+/** Âge d'une mesure : « 8 min », « 2 h », sinon l'heure. */
+function ago(at: number | null | undefined, isToday: boolean): string {
+  if (!at) return '';
+  const min = Math.round((Date.now() / 1000 - at) / 60);
+  if (!isToday || min >= 6 * 60) return formatClock(new Date(at * 1000).getHours() + new Date(at * 1000).getMinutes() / 60);
+  return min < 1 ? 'à l’instant' : min < 60 ? `il y a ${min} min` : `il y a ${Math.floor(min / 60)} h`;
+}
+
+/** Ce que disent les pas heure par heure : heures actives, pic, plus long creux de la journée éveillée. */
+function stepsShape(hourly: number[] | null | undefined, upTo: number) {
+  if (!hourly) return null;
+  const h = hourly.slice(0, upTo + 1);
+  const ACTIVE = 250, QUIET = 100;
+  const active = h.filter((v) => v >= ACTIVE).length;
+  const peak = h.reduce((b, v, i) => (v > h[b] ? i : b), 0);
+  const moving = h.map((v, i) => (v >= QUIET ? i : -1)).filter((i) => i >= 0);
+  let still = 0;
+  if (moving.length) {
+    const first = moving[0], last = upTo < 23 ? upTo : moving[moving.length - 1];
+    let run = 0;
+    for (let i = first; i <= last; i++) { run = h[i] < QUIET ? run + 1 : 0; still = Math.max(still, run); }
+  }
+  return { active, peak: h[peak] ? peak : null, still };
+}
 
 export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
   date?: string; today?: string; td?: Day; yd?: Day; focus?: string | null;
@@ -58,6 +82,9 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
       : ringDay.insights.some((i) => i.tone === 'bad') ? 'bad' : ringDay.insights.some((i) => i.tone === 'warning') ? 'warn' : 'good';
     const mv = pick('movement_index');
     const stepsGoal = p?.steps_goal || 7000;
+    const shape = stepsShape(td?.steps_hourly, isToday ? new Date().getHours() : 23);
+    // distance estimée : foulée ≈ 41,5 % de la taille
+    const km = td?.steps != null && p?.height_cm ? (td.steps * p.height_cm * 0.415) / 100_000 : null;
     const sleepSeg = td?.bedtime_end && td?.wake_hour != null ? [{ start: 0, end: td.wake_hour }] : [];
     return [
       { key: 'sleep', label: 'Sommeil', short: 'Nuit', icon: Moon, color: 'var(--sleep)', side: 'left', top: 6, anchor: { at: [0, 1.73, 0.1] }, parts: ['head'],
@@ -72,14 +99,20 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
           <NightVerdict foodDate={date ? addDays(date, -1) : undefined} />
         </> },
       { key: 'heart', label: 'Cœur', icon: HeartPulse, color: 'var(--recovery)', side: 'right', top: 18, anchor: { at: [0.07, 1.33, 0.12] }, parts: ['chest'],
-        value: num(pick('rhr'), ' bpm'), sub: `VFC ${num(pick('hrv_avg'), ' ms')}`, tone: fromInsight(recovery), link: '/sommeil',
+        value: num(td?.hr_last ?? pick('rhr'), ' bpm'), sub: `VFC ${num(pick('hrv_avg'), ' ms')}`, tone: fromInsight(recovery), link: '/sommeil',
         body: <>
           <div className="mb-3 grid grid-cols-3 gap-2">
-            <HudStat label="BPM repos" value={num(pick('rhr'))} color="var(--recovery)" />
+            <HudStat label={td?.hr_last_at ? `BPM · ${ago(td.hr_last_at, isToday)}` : 'BPM'} value={num(td?.hr_last)} color="var(--recovery)" />
+            <HudStat label="BPM repos" value={num(pick('rhr'))} />
             <HudStat label="VFC" value={num(pick('hrv_avg'), ' ms')} />
+          </div>
+          <div className="mb-1 grid grid-cols-3 gap-2">
+            <HudStat label="Min · Max" value={td?.hr_min != null ? `${td.hr_min}–${td.hr_max}` : '—'} />
+            <HudStat label="Moyenne" value={num(td?.hr_avg)} />
             <HudStat label="Récup." value={num(pick('recovery_index'))} />
           </div>
-          {recovery && <InsightCard insight={recovery} />}
+          {td?.hr_hourly && <HourBars values={td.hr_hourly} color="var(--recovery)" unit="bpm" floor={Math.max(0, (td.hr_min ?? 50) - 10)} min={(td.hr_max ?? 100)} />}
+          {recovery && <div className="mt-3"><InsightCard insight={recovery} /></div>}
         </> },
       { key: 'food', label: 'Alimentation', short: 'Repas', icon: Utensils, color: 'var(--food)', side: 'left', top: 34, anchor: { at: [0, 1.0, 0.13] }, parts: ['belly'],
         value: num(td?.kcal_total, ' kcal'), sub: p?.kcal_goal ? `objectif ${fmt(p.kcal_goal)}` : td?.caffeine_mg ? `caféine ${fmt(td.caffeine_mg)} mg` : undefined,
@@ -110,7 +143,13 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
             <HudStat label="Actives" value={num(td?.active_minutes, ' min')} />
             <HudStat label="Inactif" value={formatDuration(td?.inactive_minutes)} />
           </div>
+          {shape && <div className="mt-3 grid grid-cols-3 gap-2">
+            <HudStat label="Heures actives" value={`${shape.active} h`} />
+            <HudStat label="Plus long arrêt" value={shape.still ? `${shape.still} h` : '—'} />
+            <HudStat label="Distance" value={km !== null ? `${fmt(km, 1)} km` : '—'} />
+          </div>}
           {td?.steps_hourly && <HourBars values={td.steps_hourly} />}
+          {shape?.peak != null && <div className="mt-1 text-[10.5px] text-muted">Pic d’activité vers {shape.peak} h{pick('vo2_max') !== null && <> · VO2 max {num(pick('vo2_max'))}</>}</div>}
         </> },
       { key: 'steps', label: 'Pas', icon: Footprints, color: 'var(--activity)', side: 'left', top: 76, anchor: { at: [-0.11, 0.06, 0.14] }, parts: ['feet'],
         value: num(td?.steps), sub: td?.steps != null ? `${Math.round((td.steps / stepsGoal) * 100)} % de ${fmt(stepsGoal)}` : undefined,
