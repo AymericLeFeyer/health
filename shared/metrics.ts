@@ -17,6 +17,12 @@ export interface RingDay {
   hr_max: number | null;
   /** FC moyenne par heure locale (24 cases, null sans mesure). */
   hr_hourly: (number | null)[] | null;
+  /** VFC moyenne par heure locale (24 cases, null sans mesure). */
+  hrv_hourly: (number | null)[] | null;
+  /** Minutes actives sur les 7 derniers jours (cumul Ultrahuman). */
+  weekly_active_minutes: number | null;
+  /** Vivacité matinale : minutes pour être pleinement réveillé. */
+  alertness_min: number | null;
   hrv_avg: number | null;
   rhr: number | null;
   spo2: number | null;
@@ -55,7 +61,7 @@ export interface RingInsight {
 
 export const emptyRingDay = (): RingDay => ({
   steps: null, movement_index: null, recovery_index: null, active_minutes: null, inactive_minutes: null, vo2_max: null,
-  hr_avg: null, hr_last: null, hr_last_at: null, hr_min: null, hr_max: null, hr_hourly: null, hrv_avg: null, rhr: null, spo2: null, skin_temp: null, sleep_score: null, sleep_total_min: null,
+  hr_avg: null, hr_last: null, hr_last_at: null, hr_min: null, hr_max: null, hr_hourly: null, hrv_hourly: null, weekly_active_minutes: null, alertness_min: null, hrv_avg: null, rhr: null, spo2: null, skin_temp: null, sleep_score: null, sleep_total_min: null,
   sleep_in_bed_min: null, sleep_efficiency: null, sleep_deep_min: null, sleep_rem_min: null, sleep_light_min: null,
   sleep_awake_min: null, sleep_restorative_pct: null, sleep_hrv: null, sleep_rhr: null, sleep_cycles: null,
   sleep_tosses: null, sleep_temp_dev: null, bedtime_start: null, bedtime_end: null, hr_drop_time: null,
@@ -97,6 +103,7 @@ export const METRICS: MetricDef[] = [
   { key: 'movement_index', label: 'Indice de mouvement', short: 'Mouvement', unit: '/100', category: 'activité', better: 1, help: 'Score Ultrahuman : régularité du mouvement sur la journée.' },
   { key: 'active_minutes', label: 'Minutes actives', unit: 'min', category: 'activité', better: 1 },
   { key: 'inactive_minutes', label: 'Temps inactif', unit: 'min', category: 'activité', better: -1, duration: true },
+  { key: 'weekly_active_minutes', label: 'Minutes actives sur 7 jours', short: 'Actives 7 j', unit: 'min', category: 'activité', better: 1, help: 'Cumul Ultrahuman ; l’OMS conseille 150 min par semaine.' },
   { key: 'vo2_max', label: 'VO2 max', unit: 'ml/kg/min', category: 'activité', better: 1 },
   { key: 'outside_min', label: 'Temps dehors', short: 'Dehors', unit: 'min', category: 'sorties', better: 1, duration: true },
   { key: 'outings', label: 'Sorties', unit: '', category: 'sorties', better: 1 },

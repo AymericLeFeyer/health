@@ -111,7 +111,8 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
             <HudStat label="Moyenne" value={num(td?.hr_avg)} />
             <HudStat label="Récup." value={num(pick('recovery_index'))} />
           </div>
-          {td?.hr_hourly && <HourBars values={td.hr_hourly} color="var(--recovery)" unit="bpm" floor={Math.max(0, (td.hr_min ?? 50) - 10)} min={(td.hr_max ?? 100)} />}
+          {td?.hr_hourly && <><div className="label mt-3 !text-[9px]">FC par heure</div><HourBars values={td.hr_hourly} color="var(--recovery)" unit="bpm" floor={Math.max(0, (td.hr_min ?? 50) - 10)} min={(td.hr_max ?? 100)} /></>}
+          {td?.hrv_hourly && <><div className="label mt-3 !text-[9px]">VFC par heure</div><HourBars values={td.hrv_hourly} color="var(--sleep)" unit="ms" min={60} /></>}
           {recovery && <div className="mt-3"><InsightCard insight={recovery} /></div>}
         </> },
       { key: 'food', label: 'Alimentation', short: 'Repas', icon: Utensils, color: 'var(--food)', side: 'left', top: 34, anchor: { at: [0, 1.0, 0.13] }, parts: ['belly'],
@@ -147,6 +148,11 @@ export function BodyScan({ date, today, td, yd, focus, pin, onPin }: {
             <HudStat label="Heures actives" value={`${shape.active} h`} />
             <HudStat label="Plus long arrêt" value={shape.still ? `${shape.still} h` : '—'} />
             <HudStat label="Distance" value={km !== null ? `${fmt(km, 1)} km` : '—'} />
+          </div>}
+          {pick('weekly_active_minutes') !== null && <div className="mt-3 grid grid-cols-3 gap-2">
+            <HudStat label="Actives 7 j" value={`${fmt(pick('weekly_active_minutes'))} min`} />
+            <HudStat label="Objectif OMS" value="150 min" />
+            <HudStat label="Atteint" value={`${Math.min(999, Math.round((pick('weekly_active_minutes')! / 150) * 100))} %`} />
           </div>}
           {td?.steps_hourly && <HourBars values={td.steps_hourly} />}
           {shape?.peak != null && <div className="mt-1 text-[10.5px] text-muted">Pic d’activité vers {shape.peak} h{pick('vo2_max') !== null && <> · VO2 max {num(pick('vo2_max'))}</>}</div>}

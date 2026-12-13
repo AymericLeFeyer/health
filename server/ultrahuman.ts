@@ -60,6 +60,18 @@ function tossText(t: string, count: number | null): string {
 }
 const fr = (s: unknown) => (typeof s === 'string' ? FR[s.trim()] || s.trim() : '');
 
+/** Moyenne par heure locale d'une série { value, timestamp } (24 cases, null sans mesure). */
+function hourlyAvg(vals: Obj[] | undefined, keep: (v: number) => boolean, tz: string): (number | null)[] | null {
+  const sum = new Array(24).fill(0), cnt = new Array(24).fill(0);
+  for (const x of vals || []) {
+    const v = n(x?.value), ts = n(x?.timestamp);
+    if (v === null || ts === null || !keep(v)) continue;
+    const h = Math.min(23, Math.floor(localHour(ts * 1000, tz)));
+    sum[h] += v; cnt[h]++;
+  }
+  return cnt.some(Boolean) ? sum.map((x, h) => (cnt[h] ? Math.round(x / cnt[h]) : null)) : null;
+}
+
 /** Extrait les indicateurs d'une journée à partir de la liste brute renvoyée par l'API. */
 export function extractDay(items: Item[], tz: string = TZ): RingDay {
   const d = emptyRingDay();
@@ -84,10 +96,11 @@ export function extractDay(items: Item[], tz: string = TZ): RingDay {
     d.hr_last_at = last[0];
     d.hr_min = Math.round(Math.min(...hrPts.map((x) => x[1])));
     d.hr_max = Math.round(Math.max(...hrPts.map((x) => x[1])));
-    const sum = new Array(24).fill(0), cnt = new Array(24).fill(0);
-    for (const [ts, v] of hrPts) { const h = Math.min(23, Math.floor(localHour(ts * 1000, tz))); sum[h] += v; cnt[h]++; }
-    d.hr_hourly = sum.map((x, h) => (cnt[h] ? Math.round(x / cnt[h]) : null));
-  }
+    d.hr_hourly = hourlyAvg(t.hr?.values, (v) => v > 20 && v < 230, tz);
+  } else if (n(t.hr?.last_reading) !== null) d.hr_last = n(t.hr.last_reading);
+  d.hrv_hourly = hourlyAvg(t.hrv?.values, (v) => v > 0 && v < 400, tz);
+  d.weekly_active_minutes = n(t.weekly_active_minutes?.value);
+  d.alertness_min = n(t.morning_alertness?.value);
   d.hrv_avg = n(t.hrv?.avg) ?? r1(avg(t.hrv?.values, (v) => v > 0));
   d.rhr = n(t.night_rhr?.avg) ?? n(t.sleep_rhr?.value);
   d.spo2 = n(t.spo2?.avg);
@@ -147,7 +160,8 @@ export function extractDay(items: Item[], tz: string = TZ): RingDay {
   trend('spo2', 'Tendance SpO2', 'recovery', ' %');
   if (t.morning_alertness?.status) {
     const st = String(t.morning_alertness.status);
-    d.insights.push({ area: 'activity', title: 'Vivacité matinale', text: st === 'low_activity' ? 'Pas assez d’activité le matin pour la mesurer' : st === 'pending' ? 'En attente' : fr(st.replace(/_/g, ' ')), tone: TONE[st] || 'neutral' });
+    const mins = d.alertness_min !== null ? ` · pleinement réveillé en ${Math.round(d.alertness_min)} min` : '';
+    d.insights.push({ area: 'activity', title: 'Vivacité matinale', text: st === 'low_activity' ? 'Pas assez d’activité le matin pour la mesurer' : st === 'pending' ? 'En attente' : `${fr(st.replace(/_/g, ' '))}${mins}`, tone: TONE[st] || 'neutral' });
   }
   return d;
 }
@@ -245,4 +259,12 @@ export function rawShape(date: string): Record<string, unknown> | null {
     return typeof v === 'string' && v.length > 200 ? `${v.slice(0, 200)}…` : v;
   };
   return { date, synced_at: r.synced_at, types: Object.fromEntries(items.map((it) => [it.type, trim(it.object, 0)])) };
+}
+
+/** À incrémenter quand l'extraction change : l'historique est alors ré-extrait au démarrage. */
+const EXTRACT_VERSION = 2;
+export function reextractIfNeeded(): void {
+  if (getSetting<number>('uh_extract_v') === EXTRACT_VERSION) return;
+  reextractAll();
+  setSetting('uh_extract_v', EXTRACT_VERSION);
 }

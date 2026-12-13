@@ -72,7 +72,7 @@ test('extraction Ultrahuman sur une journée synthétique', () => {
   const items = [
     { type: 'steps', object: { total: 1500, values: [{ value: 100, timestamp: day0 + 3600 * 9 + 60 }, { value: 50, timestamp: day0 + 3600 * 9 + 400 }, { value: 7, timestamp: day0 + 3600 * 23 + 10 }] } },
     { type: 'hr', object: { values: [{ value: 60, timestamp: day0 }, { value: 80, timestamp: day0 + 10 }, { value: 0, timestamp: day0 + 20 }] } },
-    { type: 'hrv', object: { avg: 70, trend_title: '-5', trend_direction: 'negative', values: [] } },
+    { type: 'hrv', object: { avg: 70, trend_title: '-5', trend_direction: 'negative', values: [{ value: 50, timestamp: day0 + 3600 * 2 }, { value: 70, timestamp: day0 + 3600 * 2 + 300 }] } },
     { type: 'night_rhr', object: { avg: 58 } },
     { type: 'temp', object: { values: [{ value: 35.0, timestamp: 1 }, { value: 36.0, timestamp: 2 }, { value: 0, timestamp: 3 }] } },
     { type: 'recovery_index', object: { value: 80 } },
@@ -80,6 +80,7 @@ test('extraction Ultrahuman sur une journée synthétique', () => {
     { type: 'active_minutes', object: { value: 12 } },
     { type: 'inactive_time', object: { value: 300 } },
     { type: 'vo2_max', object: { value: 33 } },
+    { type: 'weekly_active_minutes', object: { value: 95 } },
     { type: 'morning_alertness', object: { status: 'low_activity' } },
     { type: 'Sleep', object: {
       index_valid: false, // la bague met parfois ce drapeau alors que la nuit est complète
@@ -103,6 +104,8 @@ test('extraction Ultrahuman sur une journée synthétique', () => {
   assert.equal(d.hr_max, 80);
   assert.equal(d.hr_hourly![0], 70);
   assert.equal(d.hr_hourly![5], null);
+  assert.equal(d.hrv_hourly![2], 60);
+  assert.equal(d.weekly_active_minutes, 95);
   assert.equal(d.skin_temp, 35.5);
   assert.equal(d.rhr, 58);
   assert.equal(d.sleep_score, 84);

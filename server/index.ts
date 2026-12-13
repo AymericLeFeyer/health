@@ -8,6 +8,7 @@ import { routes, readBody, HttpError, notFound, bad } from './http.ts';
 import { PORT, HOST, PUBLIC_URL, DATA_DIR, NO_SCHEDULER, TZ } from './config.ts';
 import { streamAnalysis } from './ai.ts';
 import { startScheduler } from './scheduler.ts';
+import { reextractIfNeeded } from './ultrahuman.ts';
 import './routes.ts';
 
 const STATIC = path.resolve(process.env.STATIC_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist'));
@@ -104,6 +105,7 @@ server.listen(PORT, HOST, () => {
   console.log(`\n  Health → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}\n  Données : ${DATA_DIR} · fuseau ${TZ}\n`);
 });
 
+reextractIfNeeded();
 const stopScheduler = NO_SCHEDULER ? () => {} : startScheduler();
 
 function shutdown() {
